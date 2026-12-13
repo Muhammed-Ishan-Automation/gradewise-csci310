@@ -11,6 +11,13 @@ CSCI 310 Principles of Programming Languages · Group Project · Fall 2026
 **Live app:** https://muhammed-ishan-automation.github.io/gradewise-csci310/
 **Repository:** https://github.com/Muhammed-Ishan-Automation/gradewise-csci310
 
+> **Two versions of the project live in this repository.** The team will submit one of them.
+>
+> | Version | Topic | Live app | Code and documents |
+> |---|---|---|---|
+> | GradeWise | Student performance analyzer, GradeScript language | https://muhammed-ishan-automation.github.io/gradewise-csci310/ | this folder |
+> | ParkWise | Smart parking system, ParkScript language | https://muhammed-ishan-automation.github.io/gradewise-csci310/parking/ | [`parking/`](parking/README.md) |
+
 ---
 
 ## 1. Problem and users

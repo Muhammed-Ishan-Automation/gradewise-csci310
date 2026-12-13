@@ -1,0 +1,14 @@
+{
+  "name": "parkwise",
+  "version": "1.0.0",
+  "description": "ParkWise: a smart parking system with a ParkScript mini-interpreter (CSCI 310 group project).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve -l 3001 ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

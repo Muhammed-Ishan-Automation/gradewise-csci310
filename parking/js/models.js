@@ -1,0 +1,262 @@
+// models.js — OBJECT-ORIENTED style.
+// A Ticket object keeps one parking stay's data together with the behaviour
+// that belongs to it (how long, how much, what the rules say). A
+// TicketRepository object hides how tickets are stored and enforces the car
+// park's rules (no double parking, no full zones). A Clock object holds the
+// demo time used for vehicles that are still parked.
+
+import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK } from './config.js';
+import { minutesBetween } from './pricing.js';
+import { validateTicket, parseTime, formatTime, normalisePlate } from './validation.js';
+import { decide } from './rules.js';
+import {
+  ValidationError,
+  DuplicateTicketError,
+  AlreadyParkedError,
+  ZoneFullError,
+  TicketNotFoundError,
+  StorageError,
+} from './errors.js';
+
+export class Ticket {
+  constructor(data) {
+    const errors = validateTicket(data);
+    if (errors.length > 0) throw new ValidationError(errors);
+
+    this.id = String(data.id).trim().toUpperCase();
+    this.plate = normalisePlate(data.plate);
+    this.vehicle = data.vehicle;
+    this.zone = data.zone;
+    this.entry = formatTime(parseTime(data.entry));
+    const exitText = String(data.exit ?? '').trim();
+    this.exit = exitText === '' ? '' : formatTime(parseTime(exitText));
+    this.permit = data.permit;
+    Object.freeze(this); // a Ticket cannot be changed after it is created
+  }
+
+  get parked() {
+    return this.exit === '';
+  }
+
+  // Length of the stay. A vehicle still parked is measured up to `clock`.
+  minutesAt(clock) {
+    const end = this.parked ? parseTime(clock) : parseTime(this.exit);
+    return minutesBetween(parseTime(this.entry), end);
+  }
+
+  // Everything about this stay at a given time, as a plain object:
+  // the data, the length, and the rule engine's decision with the money owed.
+  at(clock) {
+    const stay = { ...this.toJSON(), parked: this.parked, minutes: this.minutesAt(clock) };
+    const decision = decide(stay);
+    return {
+      ...stay,
+      zoneName: ZONES[this.zone].name,
+      fee: decision.fee,
+      fines: decision.fines,
+      totalDue: decision.totalDue,
+      status: decision.status,
+      decision,
+    };
+  }
+
+  // A new Ticket with some fields changed (the original is left untouched).
+  with(changes) {
+    return new Ticket({ ...this.toJSON(), ...changes });
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      plate: this.plate,
+      vehicle: this.vehicle,
+      zone: this.zone,
+      entry: this.entry,
+      exit: this.exit,
+      permit: this.permit,
+    };
+  }
+
+  static fromJSON(obj) {
+    return new Ticket(obj);
+  }
+}
+
+// In-memory stand-in for window.localStorage, used by the tests and as a
+// fallback when the browser blocks storage (for example, some private modes).
+export class MemoryStorage {
+  #data = new Map();
+  getItem(key) {
+    return this.#data.has(key) ? this.#data.get(key) : null;
+  }
+  setItem(key, value) {
+    this.#data.set(key, String(value));
+  }
+  removeItem(key) {
+    this.#data.delete(key);
+  }
+}
+
+// The demo clock: the time of day used for vehicles that are still parked.
+export class Clock {
+  #storage;
+  #key;
+
+  constructor(storage, key = CLOCK_KEY) {
+    this.#storage = storage;
+    this.#key = key;
+  }
+
+  get time() {
+    const saved = this.#storage.getItem(this.#key);
+    return saved !== null && parseTime(saved) !== null ? saved : DEFAULT_CLOCK;
+  }
+
+  set(time) {
+    const minutes = parseTime(String(time ?? ''));
+    if (minutes === null) {
+      throw new ValidationError([{ field: 'clock', message: 'The clock must be a 24-hour time such as 18:00.' }]);
+    }
+    this.#storage.setItem(this.#key, formatTime(minutes));
+    return formatTime(minutes);
+  }
+}
+
+export class TicketRepository {
+  #storage;
+  #key;
+  #tickets = new Map(); // id -> Ticket
+  #skipped = 0;         // records found in storage that failed validation
+
+  constructor(storage, key = STORAGE_KEY) {
+    this.#storage = storage;
+    this.#key = key;
+    this.#load();
+  }
+
+  #load() {
+    const raw = this.#storage.getItem(this.#key);
+    if (raw === null) return;
+    let list;
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      throw new StorageError('Saved data is damaged and could not be read. Use "Reset sample data" to start again.');
+    }
+    if (!Array.isArray(list)) {
+      throw new StorageError('Saved data has the wrong format. Use "Reset sample data" to start again.');
+    }
+    for (const item of list) {
+      try {
+        const ticket = Ticket.fromJSON(item);
+        this.#tickets.set(ticket.id, ticket);
+      } catch {
+        this.#skipped += 1;
+      }
+    }
+  }
+
+  #save() {
+    const json = JSON.stringify(this.all());
+    try {
+      this.#storage.setItem(this.#key, json);
+    } catch {
+      throw new StorageError('The browser refused to save the data (storage may be full or blocked).');
+    }
+  }
+
+  // The car park's rules for a ticket that is (still) parked.
+  #checkSpace(ticket, ignoreId = null) {
+    if (!ticket.parked) return;
+    const other = this.all().find((t) => t.id !== ignoreId && t.parked && t.plate === ticket.plate);
+    if (other) throw new AlreadyParkedError(ticket.plate, other.id);
+    const used = this.all().filter((t) => t.id !== ignoreId && t.parked && t.zone === ticket.zone).length;
+    if (used >= ZONES[ticket.zone].capacity) throw new ZoneFullError(ticket.zone, ZONES[ticket.zone].capacity);
+  }
+
+  get size() {
+    return this.#tickets.size;
+  }
+
+  get skippedOnLoad() {
+    return this.#skipped;
+  }
+
+  all() {
+    return [...this.#tickets.values()]; // a copy, so callers cannot change the map
+  }
+
+  has(id) {
+    return this.#tickets.has(String(id).trim().toUpperCase());
+  }
+
+  get(id) {
+    const key = String(id).trim().toUpperCase();
+    const ticket = this.#tickets.get(key);
+    if (!ticket) throw new TicketNotFoundError(key);
+    return ticket;
+  }
+
+  // Next free ticket number: one more than the highest so far (PK1001 first).
+  nextId() {
+    const highest = this.all().reduce((max, t) => Math.max(max, Number(t.id.slice(2))), 1000);
+    return `PK${highest + 1}`;
+  }
+
+  // Check a vehicle in. The ticket number is given out here when it is missing.
+  add(data) {
+    const ticket = data instanceof Ticket ? data : new Ticket({ ...data, id: data.id || this.nextId() });
+    if (this.#tickets.has(ticket.id)) throw new DuplicateTicketError(ticket.id);
+    this.#checkSpace(ticket);
+    this.#tickets.set(ticket.id, ticket);
+    this.#save();
+    return ticket;
+  }
+
+  update(id, changes) {
+    const current = this.get(id);
+    const updated = current.with({ ...changes, id: current.id }); // the ticket number never changes
+    this.#checkSpace(updated, current.id);
+    this.#tickets.set(updated.id, updated);
+    this.#save();
+    return updated;
+  }
+
+  // Check a vehicle out at a given time.
+  checkOut(id, time) {
+    const ticket = this.get(id);
+    if (!ticket.parked) throw new ValidationError([{ field: 'exit', message: `Ticket ${ticket.id} has already been checked out at ${ticket.exit}.` }]);
+    return this.update(id, { exit: time });
+  }
+
+  remove(id) {
+    const ticket = this.get(id);
+    this.#tickets.delete(ticket.id);
+    this.#save();
+    return ticket;
+  }
+
+  // Replace every record (used by Import and Reset). All records are checked
+  // first, so a bad file changes nothing.
+  replaceAll(items) {
+    if (!Array.isArray(items)) {
+      throw new ValidationError([{ field: 'file', message: 'The file must contain a list of tickets.' }]);
+    }
+    const next = new Map();
+    items.forEach((item, index) => {
+      let ticket;
+      try {
+        ticket = item instanceof Ticket ? item : Ticket.fromJSON(item);
+      } catch (err) {
+        const detail = err instanceof ValidationError ? err.message : 'It is not a valid ticket.';
+        throw new ValidationError([{ field: 'file', message: `Record ${index + 1}: ${detail}` }]);
+      }
+      if (next.has(ticket.id)) {
+        throw new ValidationError([{ field: 'file', message: `Record ${index + 1}: ticket ${ticket.id} appears twice.` }]);
+      }
+      next.set(ticket.id, ticket);
+    });
+    this.#tickets = next;
+    this.#save();
+  }
+}

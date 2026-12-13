@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check a vehicle in, or edit a parking ticket.">
+  <title>Check In · ParkWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f7c80'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=1">
+  <script type="module" src="js/pages/checkin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Park<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="checkin.html" aria-current="page">Check In</a></li>
+        <li><a href="tickets.html">Tickets</a></li>
+        <li><a href="analyzer.html">Analyzer</a></li>
+        <li><a href="interpreter.html">Interpreter</a></li>
+        </ul>
+      </nav>
+      <span class="clock-chip" title="Demo clock used for vehicles still parked">Clock <strong id="clock-label">18:00</strong></span>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1 id="form-title">Check a vehicle in</h1>
+    <p class="lead" id="form-lead">Enter the vehicle and its entry time. Leave the exit time empty while it is still parked. The price updates as you type.</p>
+    <div id="message" hidden></div>
+    <form id="ticket-form" class="card" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="id">Ticket number</label>
+          <input id="id" name="id" readonly aria-describedby="id-hint id-error">
+          <span class="hint" id="id-hint">Given out automatically</span>
+          <span class="field-error" id="id-error"></span>
+        </div>
+        <div class="field">
+          <label for="plate">Plate number</label>
+          <input id="plate" name="plate" autocomplete="off" placeholder="e.g. D 48213" maxlength="10" aria-describedby="plate-hint plate-error">
+          <span class="hint" id="plate-hint">1–3 letters and 1–5 digits</span>
+          <span class="field-error" id="plate-error"></span>
+        </div>
+        <div class="field">
+          <label for="vehicle">Vehicle type</label>
+          <select id="vehicle" name="vehicle" aria-describedby="vehicle-error"></select>
+          <span class="field-error" id="vehicle-error"></span>
+        </div>
+      </div>
+      <h2 style="margin-top:1.4rem">Where and when</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="zone">Zone</label>
+          <select id="zone" name="zone" aria-describedby="zone-error"></select>
+          <span class="field-error" id="zone-error"></span>
+        </div>
+        <div class="field">
+          <label for="entry">Entry time</label>
+          <input id="entry" name="entry" inputmode="numeric" placeholder="08:30" maxlength="5" aria-describedby="entry-error">
+          <span class="field-error" id="entry-error"></span>
+        </div>
+        <div class="field">
+          <label for="exit">Exit time</label>
+          <input id="exit" name="exit" inputmode="numeric" placeholder="empty = still parked" maxlength="5" aria-describedby="exit-error">
+          <span class="field-error" id="exit-error"></span>
+        </div>
+        <div class="field">
+          <label class="checkbox" for="permit"><input type="checkbox" id="permit" name="permit"> Has a parking permit</label>
+          <span class="field-error" id="permit-error"></span>
+        </div>
+      </div>
+      <p id="preview" class="message message-info" aria-live="polite">Price: enter the zone, vehicle and entry time to see it.</p>
+      <div class="actions">
+        <button type="submit" id="submit-button">Check in</button>
+        <button type="reset" class="secondary">Clear form</button>
+        <a class="button secondary" href="tickets.html">Back to tickets</a>
+      </div>
+    </form>
+  </main>
+  <footer>ParkWise · CSCI 310 Group Project · Sample data only, no real vehicles or people</footer>
+  <noscript><p class="message message-error">ParkWise needs JavaScript to run.</p></noscript>
+</body>
+</html>

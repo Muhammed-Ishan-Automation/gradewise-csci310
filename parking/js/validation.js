@@ -1,0 +1,108 @@
+// validation.js — IMPERATIVE style.
+// Each check runs in order and pushes a message onto the `errors` list.
+// The result is a list of every problem, so the form can show them all at once.
+
+import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js';
+
+const TICKET_PATTERN = /^PK\d{4}$/;              // e.g. PK1003
+const PLATE_PATTERN = /^[A-Z]{1,3} ?\d{1,5}$/;   // e.g. D 48213 (fictional)
+
+export const FIELD_LABELS = Object.freeze({
+  id: 'Ticket number',
+  plate: 'Plate number',
+  vehicle: 'Vehicle type',
+  zone: 'Zone',
+  entry: 'Entry time',
+  exit: 'Exit time',
+});
+
+// Read a 24-hour time such as "08:30" and return minutes since midnight
+// (510), or null if the text is not a valid time. Written step by step on
+// purpose: split, check each part, then combine.
+export function parseTime(text) {
+  if (typeof text !== 'string') return null;
+  const trimmed = text.trim();
+  const colon = trimmed.indexOf(':');
+  if (colon < 1 || colon > 2 || trimmed.length !== colon + 3) return null;
+  const hoursText = trimmed.slice(0, colon);
+  const minutesText = trimmed.slice(colon + 1);
+  for (const ch of hoursText + minutesText) {
+    if (ch < '0' || ch > '9') return null;
+  }
+  const hours = Number(hoursText);
+  const minutes = Number(minutesText);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+// 510 -> "08:30"
+export function formatTime(totalMinutes) {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+// One spelling per plate, so "d48213" and "D 48213" are the same vehicle:
+// capital letters, then one space before the digits.
+// (Fix for a bug found by our tests: the first version only trimmed spaces,
+// so the same car could be checked in twice by typing the plate differently.)
+export function normalisePlate(plate) {
+  const compact = String(plate ?? '').toUpperCase().replace(/\s+/g, '');
+  const match = /^([A-Z]{1,3})(\d{1,5})$/.exec(compact);
+  return match ? `${match[1]} ${match[2]}` : String(plate ?? '').trim().toUpperCase();
+}
+
+export function validateTicket(input, { requireId = true } = {}) {
+  const errors = [];
+
+  const id = String(input.id ?? '').trim().toUpperCase();
+  if (requireId || id !== '') {
+    if (id === '') {
+      errors.push({ field: 'id', message: 'Ticket number is required.' });
+    } else if (!TICKET_PATTERN.test(id)) {
+      errors.push({ field: 'id', message: 'Ticket number must be PK followed by 4 digits, for example PK1003.' });
+    }
+  }
+
+  const plate = normalisePlate(input.plate);
+  if (plate === '') {
+    errors.push({ field: 'plate', message: 'Plate number is required.' });
+  } else if (!PLATE_PATTERN.test(plate)) {
+    errors.push({
+      field: 'plate',
+      message: 'Plate number must be 1–3 letters and 1–5 digits, for example D 48213.',
+    });
+  }
+
+  if (!VEHICLE_TYPES.includes(input.vehicle)) {
+    errors.push({ field: 'vehicle', message: 'Please choose a vehicle type from the list.' });
+  }
+
+  if (!ZONE_CODES.includes(input.zone)) {
+    errors.push({ field: 'zone', message: 'Please choose a zone from the list.' });
+  }
+
+  const entry = parseTime(input.entry);
+  if (entry === null) {
+    errors.push({ field: 'entry', message: 'Entry time must be a 24-hour time such as 08:30.' });
+  }
+
+  const exitText = String(input.exit ?? '').trim();
+  if (exitText !== '') {
+    const exit = parseTime(exitText);
+    if (exit === null) {
+      errors.push({ field: 'exit', message: 'Exit time must be a 24-hour time such as 17:45, or empty if the vehicle is still parked.' });
+    } else if (entry !== null && exit <= entry) {
+      errors.push({ field: 'exit', message: 'Exit time must be later than the entry time (stays must start and end on the same day).' });
+    }
+  }
+
+  if (typeof input.permit !== 'boolean') {
+    errors.push({ field: 'permit', message: 'Permit must be yes or no.' });
+  }
+
+  return errors;
+}
+
+// Used by the zone check on the form: true when the zone exists.
+export const isZone = (code) => Object.hasOwn(ZONES, code);
