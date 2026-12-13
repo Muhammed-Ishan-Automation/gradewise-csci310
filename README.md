@@ -8,8 +8,8 @@ CSCI 310 Principles of Programming Languages · Group Project · Fall 2026
 | Mohammed Mutaz | AUD30274 | Functional statistics module, Dashboard and Records pages, automated tests |
 | Neerav | AUD30772 | OOP models and repository, Add/Edit form and validation, rule engine and Analyzer |
 
-**Live app:** _add the published link here_
-**Repository:** _add the GitHub link here_
+**Live app:** https://muhammed-ishan-automation.github.io/gradewise-csci310/
+**Repository:** https://github.com/Muhammed-Ishan-Automation/gradewise-csci310
 
 ---
 

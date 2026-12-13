@@ -1,0 +1,43 @@
+✔ the four examples from the project brief (2.695478ms)
+✔ lexer produces the expected tokens (1.344132ms)
+✔ lexer rejects bad characters, numbers and strings (0.367959ms)
+✔ parser respects operator precedence and brackets (1.255793ms)
+✔ commands are case-insensitive and can be nested (0.634721ms)
+✔ grading commands follow the course policy (0.242106ms)
+✔ comparisons and logic operators (0.226305ms)
+✔ LET binds variables in the environment (0.426511ms)
+✔ commands that read saved student data (0.969463ms)
+✔ invalid expressions give clear error messages and positions (0.692308ms)
+✔ regression: bugs found during exploratory testing (0.360796ms)
+✔ run() never throws, even for strange input (0.198062ms)
+✔ formatValue shows booleans as True/False and rounds to 2 places (0.050586ms)
+✔ isValidMark matches the brief's valid_mark rule (0.824655ms)
+✔ validation lists every problem with its field (1.245452ms)
+✔ Student normalises input and computes its results (0.652806ms)
+✔ repository add, get, update, remove (0.321098ms)
+✔ data is saved to storage and read back by a new repository (0.255413ms)
+✔ all() returns a copy that cannot change the repository (0.091202ms)
+✔ replaceAll is all-or-nothing (0.325615ms)
+✔ damaged or invalid saved data is handled (0.167234ms)
+✔ a storage failure becomes a friendly StorageError (0.254451ms)
+✔ the rule set is well formed (0.964999ms)
+✔ one expected decision for each sample student (0.513106ms)
+✔ forward chaining derives facts from other derived facts (0.379107ms)
+✔ two rules with the same conclusion act as OR (0.217608ms)
+✔ boundary values of the policy (0.379401ms)
+✔ every decision lists its reasons (0.107974ms)
+✔ basic helpers (0.594277ms)
+✔ weighted total and grade bands (0.199608ms)
+✔ final exam mark needed for a target (0.112793ms)
+✔ class summary of the sample data (0.218732ms)
+✔ grade distribution counts every student once (1.005832ms)
+✔ search, filter and sort pipeline (8.328599ms)
+✔ pipeline functions never change their input (0.347515ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.201703
