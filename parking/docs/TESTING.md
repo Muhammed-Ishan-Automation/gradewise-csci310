@@ -91,4 +91,26 @@ ok 32 - negation is only allowed on base facts
 
 ## 3. Pages on the live site
 
-See section 3 in the copy of this file after the live check (added below).
+Checked on https://muhammed-ishan-automation.github.io/gradewise-csci310/parking/ in a desktop browser
+(1440 × 860) on 13 December 2026, with the sample data and the demo clock at 18:00.
+
+| # | Page | Steps | Expected | Actual |
+|---|---|---|---|---|
+| P1 | Dashboard | Open the page | 4 parked, AED 520.5 taken, AED 350 fines, AED 332.5 owed, EV 1/8 | As expected |
+| P2 | Dashboard | Look at "Parked and needing attention" | F 30551 (Tow risk) and B 21468 (Fined) | As expected |
+| P3 | Check In | Plate `12345`, no vehicle, zone EV, in 09:00, out 08:00, press Check in | "Please fix 3 problems", one message under each wrong field | As expected (`screenshots/checkin-errors.png`) |
+| P4 | Check In | Plate `k 7720`, Car, EV, in 16:10, exit empty | Live price: 1 h 50 min, fee AED 12 + fines AED 150 = AED 162, Fined | As expected |
+| P5 | Check In | Press Check in for P4 | Saved as PK1013 with plate `K 7720`; next number PK1014 | Saved; the success message was hidden by the form reset. **Fixed** (see below) |
+| P6 | Tickets | Press Check out on PK1013 | Exit set to 18:00, "Amount paid: AED 162 (Fined)" | As expected |
+| P7 | Tickets | State "Still parked", sort "Amount (high to low)" | 4 of 13 tickets: PK1006, PK1003, PK1009, PK1011 | As expected |
+| P8 | Analyzer | Open `analyzer.html?id=PK1003` | Tow risk, AED 45 + AED 100 = AED 145, six facts with their rules | As expected |
+| P9 | Interpreter | Run `LET stay = DURATION(09:00, 13:45)` then `FEE("B", stay, "SUV") + FINE("B", stay)` | 285, then 18.75; variable `stay = 285` shown | As expected |
+| P10 | Interpreter | Run `FEE(A, 90)` | Error with a caret under `A` and the hint about quotes | As expected |
+
+### Problems found on the live site, and fixes
+
+| Problem | Fix |
+|---|---|
+| After a successful check-in, the "Checked in …" message disappeared at once, because clearing the form also cleared the message. | The page now keeps the message when it clears the form itself after a save. |
+| An error message stayed under a field after the user corrected it, until the next save. | Changing a field now removes its own error message. |
+| Long plates wrapped onto two lines in the attention list; "1 tickets" in a chart label; the filters used two rows; the command reference table ran off the card. | Layout and wording fixes in `css/style.css` and `js/pages/dashboard.js`. |

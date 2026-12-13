@@ -44,7 +44,7 @@ function renderReport(ticket) {
       <h2>Why? Facts the rule engine found</h2>
       <ul class="reason-list">
         ${d.reasons.length
-          ? d.reasons.map((r) => `<li><strong>${escapeHtml(r.label)}</strong><br><span class="why">${escapeHtml(r.why)}</span></li>`).join('')
+          ? d.reasons.map((r) => `<li><strong>${escapeHtml(r.label)}</strong><br><span class="why${r.why.startsWith('Rule:') ? ' why-rule' : ''}">${escapeHtml(r.why)}</span></li>`).join('')
           : '<li class="muted">No special facts: a normal paid stay inside the time limit.</li>'}
       </ul>
     </section>`;

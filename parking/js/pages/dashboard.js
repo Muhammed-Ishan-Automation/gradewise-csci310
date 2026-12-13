@@ -43,7 +43,7 @@ function render() {
     : Object.entries(counts)
       .map(([status, count]) => `<div class="bar-row" style="grid-template-columns:110px 1fr 40px">
         <span>${status}</span>
-        <div class="bar-track" role="img" aria-label="${status}: ${count} tickets"><div class="bar-fill bar-${STATUS_BAR[status]}" style="width:${(count / stays.length) * 100}%"></div></div>
+        <div class="bar-track" role="img" aria-label="${status}: ${count} ${count === 1 ? "ticket" : "tickets"}"><div class="bar-fill bar-${STATUS_BAR[status]}" style="width:${(count / stays.length) * 100}%"></div></div>
         <strong>${count}</strong>
       </div>`)
       .join('');

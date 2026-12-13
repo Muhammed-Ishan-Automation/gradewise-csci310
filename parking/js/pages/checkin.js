@@ -96,13 +96,26 @@ startPage(() => {
   }
   updatePreview(form);
 
-  form.addEventListener('input', () => updatePreview(form));
-  form.addEventListener('change', () => updatePreview(form));
+  // When a field is changed, its old error message no longer applies.
+  const clearFieldError = (event) => {
+    const field = event.target.name;
+    if (!FIELDS.includes(field)) return;
+    event.target.classList.remove('invalid');
+    event.target.removeAttribute('aria-invalid');
+    document.getElementById(`${field}-error`).textContent = '';
+  };
+  form.addEventListener('input', (event) => { clearFieldError(event); updatePreview(form); });
+  form.addEventListener('change', (event) => { clearFieldError(event); updatePreview(form); });
 
+  // keepMessage is true when the page clears the form itself after a save, so
+  // the "Checked in" message stays on screen.
+  let keepMessage = false;
   form.addEventListener('reset', () => {
+    const keep = keepMessage;
+    keepMessage = false;
     setTimeout(() => {
       clearErrors(form);
-      hideMessage();
+      if (!keep) hideMessage();
       if (editing) fillForm(form, editing);
       else {
         form.elements.id.value = repo.nextId();
@@ -133,6 +146,7 @@ startPage(() => {
         const ticket = repo.add(data);
         const stay = ticket.at(getClock().time);
         showMessage(`Checked in ${ticket.plate} on ticket ${ticket.id} in zone ${ticket.zone}. ${stay.parked ? 'Owed so far' : 'Amount'}: ${aed(stay.totalDue)}.`, 'success');
+        keepMessage = true;
         form.reset();
       }
     } catch (err) {

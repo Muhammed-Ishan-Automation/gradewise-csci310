@@ -63,6 +63,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1
 .plain-list { list-style: none; margin: 0; padding: 0; }
 .plain-list li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
 .plain-list li:last-child { border-bottom: none; }
+.plain-list li > a { white-space: nowrap; }
 .muted { color: var(--muted); }
 
 /* ---- badges ---- */
@@ -105,14 +106,18 @@ table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 th, td { text-align: left; padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { background: #f0f3f9; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
 td.num, th.num { text-align: right; }
+.ref-table td { white-space: normal; vertical-align: top; }
+.ref-table td code { white-space: nowrap; }
 tr:hover td { background: #fafbfe; }
-.filters { display: grid; gap: 0.8rem; grid-template-columns: 2fr repeat(3, 1fr); align-items: end; }
+.filters { display: grid; gap: 0.8rem; grid-template-columns: 2fr repeat(4, 1fr); align-items: end; }
+.card > p:first-child { margin-top: 0; }
 @media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } }
 
 /* ---- analyzer ---- */
 .reason-list { list-style: none; padding: 0; margin: 0; }
 .reason-list li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
-.reason-list .why { color: var(--muted); font-size: 0.85rem; font-family: "DejaVu Sans Mono", monospace; }
+.reason-list .why { color: var(--muted); font-size: 0.9rem; }
+.reason-list .why-rule { font-size: 0.85rem; font-family: "DejaVu Sans Mono", monospace; }
 .decision { font-size: 1.3rem; font-weight: 700; margin: 0.2rem 0; }
 
 /* ---- interpreter console ---- */
