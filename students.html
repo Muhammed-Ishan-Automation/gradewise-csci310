@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Add a new student or edit an existing student's marks and attendance.">
+  <title>Add Student · GradeWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232f5bd3'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/pages/students.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Grade<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="students.html" aria-current="page">Add Student</a></li>
+        <li><a href="records.html">Records</a></li>
+        <li><a href="analyzer.html">Analyzer</a></li>
+        <li><a href="interpreter.html">Interpreter</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1 id="form-title">Add a student</h1>
+    <p class="lead" id="form-lead">Enter the student's marks for each assessment and their attendance. The course total updates as you type.</p>
+    <div id="message" hidden></div>
+    <form id="student-form" class="card" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="id">Student ID</label>
+          <input id="id" name="id" autocomplete="off" placeholder="e.g. STU1009" maxlength="11" aria-describedby="id-error id-hint">
+          <span class="hint" id="id-hint">2–5 letters followed by 3–6 digits</span>
+          <span class="field-error" id="id-error"></span>
+        </div>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" autocomplete="off" placeholder="e.g. Sara Ahmed" maxlength="60" aria-describedby="name-error">
+          <span class="field-error" id="name-error"></span>
+        </div>
+        <div class="field">
+          <label for="programme">Programme</label>
+          <select id="programme" name="programme" aria-describedby="programme-error"></select>
+          <span class="field-error" id="programme-error"></span>
+        </div>
+      </div>
+      <h2 style="margin-top:1.4rem">Marks and attendance (0–100)</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="coursework">Coursework (40%)</label>
+          <input id="coursework" name="coursework" type="number" inputmode="decimal" min="0" max="100" step="0.5" aria-describedby="coursework-error">
+          <span class="field-error" id="coursework-error"></span>
+        </div>
+        <div class="field">
+          <label for="midterm">Midterm (20%)</label>
+          <input id="midterm" name="midterm" type="number" inputmode="decimal" min="0" max="100" step="0.5" aria-describedby="midterm-error">
+          <span class="field-error" id="midterm-error"></span>
+        </div>
+        <div class="field">
+          <label for="final">Final exam (40%)</label>
+          <input id="final" name="final" type="number" inputmode="decimal" min="0" max="100" step="0.5" aria-describedby="final-error">
+          <span class="field-error" id="final-error"></span>
+        </div>
+        <div class="field">
+          <label for="attendance">Attendance (%)</label>
+          <input id="attendance" name="attendance" type="number" inputmode="decimal" min="0" max="100" step="1" aria-describedby="attendance-error">
+          <span class="field-error" id="attendance-error"></span>
+        </div>
+      </div>
+      <p id="preview" class="message message-info" aria-live="polite">Course total: enter all three marks to see it.</p>
+      <div class="actions">
+        <button type="submit" id="submit-button">Save student</button>
+        <button type="reset" class="secondary">Clear form</button>
+        <a class="button secondary" href="records.html">Back to records</a>
+      </div>
+    </form>
+  </main>
+  <footer>GradeWise · CSCI 310 Group Project · Sample data only, no real student records</footer>
+  <noscript><p class="message message-error">GradeWise needs JavaScript to run.</p></noscript>
+</body>
+</html>

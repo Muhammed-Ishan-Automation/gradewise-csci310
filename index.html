@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Class performance at a glance: averages, pass rate, grade distribution and students at risk.">
+  <title>Dashboard · GradeWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232f5bd3'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/pages/dashboard.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Grade<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html" aria-current="page">Dashboard</a></li>
+        <li><a href="students.html">Add Student</a></li>
+        <li><a href="records.html">Records</a></li>
+        <li><a href="analyzer.html">Analyzer</a></li>
+        <li><a href="interpreter.html">Interpreter</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1>Class dashboard</h1>
+    <p class="lead">How the class is doing right now, and who needs attention.</p>
+    <div id="message" hidden></div>
+    <section class="grid grid-stats" id="stats" aria-label="Class statistics"></section>
+    <div class="grid grid-2">
+      <section class="card">
+        <h2>Grade distribution</h2>
+        <div id="distribution"></div>
+      </section>
+      <section class="card">
+        <h2>Students needing attention</h2>
+        <ul class="plain-list" id="at-risk"></ul>
+      </section>
+      <section class="card">
+        <h2>Top performers</h2>
+        <ul class="plain-list" id="top"></ul>
+      </section>
+      <section class="card">
+        <h2>Grading policy</h2>
+        <ul class="plain-list">
+          <li><span>Course total</span><span class="muted">40% coursework + 20% midterm + 40% final</span></li>
+          <li><span>Excellent</span><span class="muted">total 85 or more</span></li>
+          <li><span>Pass</span><span class="muted">total 50 to 84.99</span></li>
+          <li><span>Resit allowed</span><span class="muted">total 40 to 49.99 and attendance 75%+</span></li>
+          <li><span>Final exam eligibility</span><span class="muted">attendance 75% or more</span></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer>GradeWise · CSCI 310 Group Project · Sample data only, no real student records</footer>
+  <noscript><p class="message message-error">GradeWise needs JavaScript to run.</p></noscript>
+</body>
+</html>

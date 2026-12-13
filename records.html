@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search, filter and sort saved student records; export or import them as JSON.">
+  <title>Records · GradeWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232f5bd3'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/pages/records.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Grade<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="students.html">Add Student</a></li>
+        <li><a href="records.html" aria-current="page">Records</a></li>
+        <li><a href="analyzer.html">Analyzer</a></li>
+        <li><a href="interpreter.html">Interpreter</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1>Student records</h1>
+    <p class="lead">Search by name or ID, filter by grade or programme, and sort any column.</p>
+    <div id="message" hidden></div>
+    <section class="card" aria-label="Search and filters">
+      <div class="filters">
+        <div class="field">
+          <label for="search">Search</label>
+          <input id="search" type="search" placeholder="Name or student ID" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="grade-filter">Grade</label>
+          <select id="grade-filter">
+            <option value="all">All grades</option>
+            <option>Excellent</option>
+            <option>Pass</option>
+            <option>Fail</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="programme-filter">Programme</label>
+          <select id="programme-filter"><option value="all">All programmes</option></select>
+        </div>
+        <div class="field">
+          <label for="sort">Sort by</label>
+          <select id="sort">
+            <option value="name:asc">Name (A–Z)</option>
+            <option value="total:desc">Total (high to low)</option>
+            <option value="total:asc">Total (low to high)</option>
+            <option value="attendance:asc">Attendance (low to high)</option>
+            <option value="id:asc">Student ID</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <p id="result-count" class="muted" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Programme</th>
+              <th class="num">CW</th><th class="num">Mid</th><th class="num">Final</th>
+              <th class="num">Attend.</th><th class="num">Total</th><th>Grade</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <a class="button" href="students.html">Add student</a>
+        <button type="button" class="secondary" id="export-button">Export JSON</button>
+        <label class="button secondary" for="import-file" style="font-size:1rem">Import JSON</label>
+        <input type="file" id="import-file" accept=".json,application/json" class="visually-hidden">
+        <button type="button" class="danger" id="reset-button">Reset sample data</button>
+      </div>
+    </section>
+  </main>
+  <footer>GradeWise · CSCI 310 Group Project · Sample data only, no real student records</footer>
+  <noscript><p class="message message-error">GradeWise needs JavaScript to run.</p></noscript>
+</body>
+</html>

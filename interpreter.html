@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GradeScript mini-interpreter: type an expression such as AVERAGE(80,70,90) and see the result.">
+  <title>Interpreter · GradeWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232f5bd3'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/pages/interpreter-page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Grade<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="students.html">Add Student</a></li>
+        <li><a href="records.html">Records</a></li>
+        <li><a href="analyzer.html">Analyzer</a></li>
+        <li><a href="interpreter.html" aria-current="page">Interpreter</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1>GradeScript interpreter</h1>
+    <p class="lead">Type an expression in our mini-language and press Run. Try <code>AVERAGE(80,70,90)</code> or <code>PASS(65)</code>.</p>
+    <section class="card">
+      <form id="console-form" class="console-input" autocomplete="off">
+        <label for="expression" class="visually-hidden">Expression</label>
+        <input id="expression" placeholder='e.g. WEIGHTED(80, 70, 60) >= 50' spellcheck="false">
+        <button type="submit">Run</button>
+        <button type="button" class="secondary" id="clear-button">Clear</button>
+      </form>
+      <div class="chips" id="examples" aria-label="Example expressions"></div>
+    </section>
+    <div class="grid grid-2">
+      <section class="card">
+        <h2>Output</h2>
+        <div class="history" id="history" aria-live="polite"></div>
+      </section>
+      <section class="card">
+        <h2>How it was processed</h2>
+        <p class="muted" style="margin-top:0">1. Tokens (lexer)</p>
+        <div id="tokens" class="muted">Run an expression to see its tokens.</div>
+        <p class="muted">2. Syntax tree (parser)</p>
+        <pre class="steps" id="ast">–</pre>
+        <p class="muted">3. Variables (environment)</p>
+        <div id="variables" class="muted">No variables yet. Try LET x = 80.</div>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Command reference</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>What it does</th><th>Example</th></tr></thead>
+          <tbody id="reference"></tbody>
+        </table>
+      </div>
+      <p class="muted">Also supported: numbers, "text in quotes", TRUE and FALSE, + − × ÷ with brackets, comparisons (&gt;= &lt;= &gt; &lt; == !=), AND, OR, NOT, and variables with <code>LET name = expression</code>. Command names are not case-sensitive.</p>
+    </section>
+  </main>
+  <footer>GradeWise · CSCI 310 Group Project · Sample data only, no real student records</footer>
+  <noscript><p class="message message-error">GradeWise needs JavaScript to run.</p></noscript>
+</body>
+</html>

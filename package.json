@@ -1,0 +1,14 @@
+{
+  "name": "gradewise",
+  "version": "1.0.0",
+  "description": "GradeWise: a student performance analyzer with a GradeScript mini-interpreter (CSCI 310 group project).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve -l 3000 ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

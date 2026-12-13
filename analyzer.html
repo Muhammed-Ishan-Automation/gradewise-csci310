@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rule-based decision for one student: status, reasons and the final exam mark they need.">
+  <title>Analyzer · GradeWise</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232f5bd3'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/pages/analyzer.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Grade<span>Wise</span></a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="students.html">Add Student</a></li>
+        <li><a href="records.html">Records</a></li>
+        <li><a href="analyzer.html" aria-current="page">Analyzer</a></li>
+        <li><a href="interpreter.html">Interpreter</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="storage-warning" hidden></div>
+    <h1>Student analyzer</h1>
+    <p class="lead">Pick a student to see the rule engine's decision, the reasons behind it, and what they need in the final exam.</p>
+    <div id="message" hidden></div>
+    <section class="card">
+      <div class="field" style="max-width:420px">
+        <label for="student-select">Student</label>
+        <select id="student-select"></select>
+      </div>
+    </section>
+    <div id="report" class="grid grid-2"></div>
+    <section class="card">
+      <h2>What-if: final exam mark needed</h2>
+      <p class="muted">Enter coursework and midterm marks to see the final exam mark needed to pass (50) and to reach Excellent (85).</p>
+      <form id="whatif-form" class="form-grid" novalidate>
+        <div class="field">
+          <label for="wi-coursework">Coursework (0–100)</label>
+          <input id="wi-coursework" type="number" min="0" max="100" step="0.5">
+        </div>
+        <div class="field">
+          <label for="wi-midterm">Midterm (0–100)</label>
+          <input id="wi-midterm" type="number" min="0" max="100" step="0.5">
+        </div>
+        <div class="field" style="justify-content:flex-end">
+          <button type="submit">Calculate</button>
+        </div>
+      </form>
+      <div id="whatif-result" style="margin-top:1rem"></div>
+    </section>
+  </main>
+  <footer>GradeWise · CSCI 310 Group Project · Sample data only, no real student records</footer>
+  <noscript><p class="message message-error">GradeWise needs JavaScript to run.</p></noscript>
+</body>
+</html>
