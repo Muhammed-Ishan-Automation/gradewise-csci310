@@ -106,5 +106,16 @@ export function normalisePlate(plate) {
 }
 ```
 
+### A second review (14 December 2026)
+
+Before the demo we asked Claude to review the whole app again as a careful engineer and look for edge cases
+(prompt: *"Act as an expert computer science engineer and check ParkWise for bugs: fees, fines, EV rules,
+times, duplicate plates, validation, saved data, the interpreter and every page. Reproduce each bug, fix it,
+and add a test that fails on the old code."*). It found 11 more problems in the generated code, such as a
+demo clock that could be set before a parked car came in (the car then showed as free), an import that
+skipped the "no double parking" and "zone full" rules, and saves that changed the screen even when the
+browser refused to store them. We checked each one ourselves on the old code before accepting the fix. The
+full list, with examples and fixes, is in `TESTING.md`, section 4.
+
 **Lesson:** the generated code worked for the examples in the prompt. The problems were in what the prompt did not
 say: how people type plates and command names. Writing tests for those cases ourselves was necessary.

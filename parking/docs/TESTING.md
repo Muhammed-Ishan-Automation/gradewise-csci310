@@ -2,52 +2,72 @@
 
 Two kinds of testing:
 
-1. **Automated tests** – `npm test` runs 32 tests with Node's built-in test runner (`node:test`).
+1. **Automated tests** – `npm test` runs 46 tests with Node's built-in test runner (`node:test`). 14 of them
+   were added on 14 December 2026 for the bugs in section 4.
 2. **Feature tests** – the interpreter was run with the inputs below through the same `Interpreter.run()` the
    page uses, with the sample tickets at the demo clock 18:00. The pages were checked on the live site
    (section 3).
 
-All results below were copied from the test runs on 13 December 2026.
+Results in sections 2 and 3 were copied from the test runs on 13 December 2026; section 1 and section 4 are from
+14 December 2026, after the bug fixes.
 
 ## 1. Automated tests
 
 ```
 $ npm test
-ok 1 - the lexer reads times as minutes since midnight
-ok 2 - the parser builds a tree with the right precedence
-ok 3 - parking commands give the documented results
-ok 4 - commands that read the car park data
-ok 5 - variables, logic and comparisons of times
-ok 6 - invalid input gives a clear error and a position
-ok 7 - user input is never run as JavaScript
-ok 8 - parseTime and formatTime
-ok 9 - validation lists every problem at once
-ok 10 - exit must be after entry
-ok 11 - a Ticket tidies its data and is frozen
-ok 12 - repository gives out ticket numbers and saves to storage
-ok 13 - one vehicle cannot be parked twice, and duplicate numbers are refused
-ok 14 - a full zone refuses new vehicles
-ok 15 - check-out sets the exit time once
-ok 16 - import checks every record first, so a bad file changes nothing
-ok 17 - damaged storage and invalid saved records
-ok 18 - the demo clock keeps a valid time
-ok 19 - the first 15 minutes are free, then every started hour counts
-ok 20 - fee uses zone rate, vehicle factor, permit and the daily cap
-ok 21 - minutes over the limit and fines from facts
-ok 22 - occupancy counts only vehicles still parked
-ok 23 - summary of the sample data at 18:00
-ok 24 - filterAndSort filters by every criterion and does not change its input
-ok 25 - pipe, allOf and round2 helpers
-ok 26 - a normal stay gets the standard fee and no special facts
-ok 27 - grace period and permit both lead to free parking (two rules, one conclusion = OR)
-ok 28 - wrong zone: EV zone needs an electric vehicle, VIP needs a permit
-ok 29 - a permit holder is not fined for an overstay
-ok 30 - tow risk needs a vehicle still parked far past its limit
-ok 31 - every derived fact has a proof line
-ok 32 - negation is only allowed on base facts
-# tests 32
-# pass 32
+ok 1 - B1: the clock cannot go back before a vehicle that is still parked came in
+ok 2 - B1: a vehicle that is still parked cannot come in after the clock
+ok 3 - B2: an imported file cannot park the same plate twice
+ok 4 - B2: an imported file cannot put more vehicles in a zone than it has spaces
+ok 5 - B2: an imported file cannot hold a parked vehicle that came in after the clock
+ok 6 - B3: when saving fails, the data in memory stays as it was
+ok 7 - B4: ticket numbers keep working after PK9999
+ok 8 - B5: very long or very deeply nested input gives a clear error, not an internal error
+ok 9 - B6: the clock always shows two-digit hours
+ok 10 - B7: "capped" only when the cap actually lowered the fee
+ok 11 - B8: tow-risk advice matches the rule that fired
+ok 12 - B10: looking up an empty ticket number says that no number was given
+ok 13 - B11: a ticket number saved twice keeps the first copy and counts the second as skipped
+ok 14 - the sample data is consistent with the default clock
+ok 15 - the lexer reads times as minutes since midnight
+ok 16 - the parser builds a tree with the right precedence
+ok 17 - parking commands give the documented results
+ok 18 - commands that read the car park data
+ok 19 - variables, logic and comparisons of times
+ok 20 - invalid input gives a clear error and a position
+ok 21 - user input is never run as JavaScript
+ok 22 - parseTime and formatTime
+ok 23 - validation lists every problem at once
+ok 24 - exit must be after entry
+ok 25 - a Ticket tidies its data and is frozen
+ok 26 - repository gives out ticket numbers and saves to storage
+ok 27 - one vehicle cannot be parked twice, and duplicate numbers are refused
+ok 28 - a full zone refuses new vehicles
+ok 29 - check-out sets the exit time once
+ok 30 - import checks every record first, so a bad file changes nothing
+ok 31 - damaged storage and invalid saved records
+ok 32 - the demo clock keeps a valid time
+ok 33 - the first 15 minutes are free, then every started hour counts
+ok 34 - fee uses zone rate, vehicle factor, permit and the daily cap
+ok 35 - minutes over the limit and fines from facts
+ok 36 - occupancy counts only vehicles still parked
+ok 37 - summary of the sample data at 18:00
+ok 38 - filterAndSort filters by every criterion and does not change its input
+ok 39 - pipe, allOf and round2 helpers
+ok 40 - a normal stay gets the standard fee and no special facts
+ok 41 - grace period and permit both lead to free parking (two rules, one conclusion = OR)
+ok 42 - wrong zone: EV zone needs an electric vehicle, VIP needs a permit
+ok 43 - a permit holder is not fined for an overstay
+ok 44 - tow risk needs a vehicle still parked far past its limit
+ok 45 - every derived fact has a proof line
+ok 46 - negation is only allowed on base facts
+# tests 46
+# suites 0
+# pass 46
 # fail 0
+# cancelled 0
+# skipped 0
+# todo 0
 ```
 
 | File | What it covers |
@@ -56,6 +76,7 @@ ok 32 - negation is only allowed on base facts
 | `tests/rules.test.js` | free parking (two rules = OR), wrong zone, permits, tow risk, a proof for every fact, negation only on base facts |
 | `tests/models.test.js` | time parsing, validation of every field, frozen tickets, ticket numbers, double parking (including the plate-spacing bug), full zone, check-out, all-or-nothing import, damaged storage, demo clock |
 | `tests/interpreter.test.js` | time tokens, precedence, every parking command, saved-data commands, variables and logic, error messages with positions, no `eval` |
+| `tests/bugfixes.test.js` | one test per bug in section 4 (B1–B11), plus a check that the sample data fits the default clock |
 
 ## 2. Interpreter: valid and invalid input
 
@@ -102,7 +123,7 @@ Checked on https://muhammed-ishan-automation.github.io/gradewise-csci310/parking
 | P4 | Check In | Plate `k 7720`, Car, EV, in 16:10, exit empty | Live price: 1 h 50 min, fee AED 12 + fines AED 150 = AED 162, Fined | As expected |
 | P5 | Check In | Press Check in for P4 | Saved as PK1013 with plate `K 7720`; next number PK1014 | Saved; the success message was hidden by the form reset. **Fixed** (see below) |
 | P6 | Tickets | Press Check out on PK1013 | Exit set to 18:00, "Amount paid: AED 162 (Fined)" | As expected |
-| P7 | Tickets | State "Still parked", sort "Amount (high to low)" | 4 of 13 tickets: PK1006, PK1003, PK1009, PK1011 | As expected |
+| P7 | Tickets | State "Still parked", sort "Amount (high to low)" (now labelled "Highest amount") | 4 of 13 tickets: PK1006, PK1003, PK1009, PK1011 | As expected |
 | P8 | Analyzer | Open `analyzer.html?id=PK1003` | Tow risk, AED 45 + AED 100 = AED 145, six facts with their rules | As expected |
 | P9 | Interpreter | Run `LET stay = DURATION(09:00, 13:45)` then `FEE("B", stay, "SUV") + FINE("B", stay)` | 285, then 18.75; variable `stay = 285` shown | As expected |
 | P10 | Interpreter | Run `FEE(A, 90)` | Error with a caret under `A` and the hint about quotes | As expected |
@@ -114,3 +135,42 @@ Checked on https://muhammed-ishan-automation.github.io/gradewise-csci310/parking
 | After a successful check-in, the "Checked in …" message disappeared at once, because clearing the form also cleared the message. | The page now keeps the message when it clears the form itself after a save. |
 | An error message stayed under a field after the user corrected it, until the next save. | Changing a field now removes its own error message. |
 | Long plates wrapped onto two lines in the attention list; "1 tickets" in a chart label; the filters used two rows; the command reference table ran off the card. | Layout and wording fixes in `css/style.css` and `js/pages/dashboard.js`. |
+
+## 4. Engineering review and bug fixes (14 December 2026)
+
+We reviewed every module for edge cases: fees and fines, the EV and VIP rules, times around the clock,
+zero-length and reversed stays, duplicate plates and ticket numbers, full zones, form validation, saved data
+(damaged, duplicated or refused by the browser), the interpreter with bad and extreme input, and the pages at
+desktop and phone widths. Each bug below was reproduced on the old code first, then fixed. Every fix except B9
+has a test in `tests/bugfixes.test.js`; B9 is in page code, so it was checked by reading the code.
+
+| # | Bug | Example before the fix | Fix |
+|---|---|---|---|
+| B1 | The demo clock could be set earlier than a parked vehicle's entry, and a parked vehicle could be checked in after the clock. Its stay then counted as 0 minutes. | Clock 10:00: PK1011 (in at 17:40, still parked) showed "Free, 0 min". | `Clock.set` refuses a time before the latest parked entry; the repository refuses a parked ticket whose entry is after the clock. Both give a clear message. |
+| B2 | Import (Replace all) skipped the car park rules, so a file could park one plate twice or overfill a zone. | A file with 9 electric vehicles in zone EV (8 spaces) was accepted. | `replaceAll` checks every record with the same rules as check-in and names the record that breaks them. |
+| B3 | If the browser refused to save (storage full), the page still showed the change, so the screen and the saved data disagreed. | After a failed save the list had 2 tickets but storage had 1. | All changes are prepared, saved, and only then made current (`#commit`). |
+| B4 | Ticket numbers stopped at PK9999: the next number, PK10000, failed validation. | Check-in after PK9999 failed. | Ticket numbers are PK and 4 to 6 digits. |
+| B5 | Very long or deeply nested interpreter input crashed with "Internal error: Maximum call stack size exceeded". | `1+1+…` 6,000 times. | Input is limited to 500 characters, with a clear message. |
+| B6 | A clock saved as `9:05` was shown as `9:05`, not `09:05`. | | The clock always formats its time. |
+| B7 | The Analyzer said "capped" for any fee of exactly AED 60, even when the cap did not apply. | VIP, Car, 6 h = 6 × 10 = 60 showed "capped". | New pure function `isCapped` in `pricing.js`. |
+| B8 | Tow-risk advice always said "far past its time limit", even when the reason was the wrong zone plus a short overstay. | Car in EV for 3 h 10 min. | The advice names the rule that fired. |
+| B9 | Deleting a ticket already deleted in another tab threw an uncaught error in the console. | | The Tickets page shows the error as a message. |
+| B10 | An empty ticket number gave "No ticket with number  was found." | `STATUS("")` | "No ticket number was given." |
+| B11 | Saved data with the same ticket number twice silently kept the second copy. | | The first copy is kept and the second is counted as skipped, with the usual warning. |
+
+Also changed: the Tickets page sort labels are shorter ("Earliest in", "Highest amount") so they are not cut
+off, and the filters wrap on narrow screens.
+
+Checked again on the live site after the fixes (14 December 2026, desktop width and 500 px wide): setting
+the clock to 10:00 gives "The clock cannot be earlier than 17:40, because G 3307 (PK1011) is still parked";
+checking in a parked car at 19:30 with the clock at 18:00 shows the error under Entry time and saves nothing;
+a 655-character expression gives the "too long" message; the Analyzer shows "capped" for PK1012 (12 h × 5 ×
+1.25 = 75) but not for a 6-hour car stay in VIP (exactly 60).
+
+Not changed, on purpose:
+
+- **Stays across midnight** are still refused ("stays must start and end on the same day"). This is a stated
+  limit of the design (times are minutes since midnight), not a bug.
+- **Exit at the same minute as entry** is refused, because a stay must last at least one minute.
+- **The console history** scrolls sideways for a very long line instead of wrapping, so the error caret stays
+  under the right character.

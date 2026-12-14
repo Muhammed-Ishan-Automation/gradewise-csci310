@@ -66,6 +66,8 @@ fee and fine calculations.
 - A vehicle still parked more than 2 hours past its limit (or past its limit in the wrong zone) can be towed.
 - Stays start and end on the same day. Vehicles still parked are priced up to the **demo clock** (default 18:00),
   which can be changed on the Dashboard. This keeps the sample data and the demo the same at any time of day.
+  The clock cannot be set earlier than a vehicle that is still parked came in, and a vehicle that is still
+  parked cannot be checked in after the clock.
 
 ## 2. Pages
 
@@ -168,8 +170,8 @@ Node.js 20 or newer, inside `parking/`:
 npm test
 ```
 
-32 automated tests cover pricing, the rule engine, the models and validation, and the interpreter. Results are in
-[`docs/TESTING.md`](docs/TESTING.md).
+46 automated tests cover pricing, the rule engine, the models and validation, the interpreter, and the 11 bugs
+fixed after our engineering review. Results and the bug list are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## 6. Folder layout
 
