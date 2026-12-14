@@ -116,7 +116,11 @@ export function decide(stay) {
   let advice;
   if (facts.has('tow_risk')) {
     status = 'Tow risk';
-    advice = 'The vehicle is far past its time limit. Contact the owner, then arrange towing if it is not moved.';
+    // (Fix for bug B8: the old advice always said "far past its time limit",
+    // even when the second tow rule, wrong zone + overstayed, was the reason.)
+    advice = facts.has('long_overstay') && !facts.has('permit_holder')
+      ? 'The vehicle is far past its time limit. Contact the owner, then arrange towing if it is not moved.'
+      : 'The vehicle is past the time limit in a zone it may not use. Contact the owner, then arrange towing if it is not moved.';
   } else if (facts.has('needs_attention')) {
     status = 'Fined';
     advice = stay.parked
@@ -129,7 +133,7 @@ export function decide(stay) {
     status = 'Standard fee';
     advice = stay.parked ? 'Normal stay. The fee is paid at the exit.' : 'Normal stay, paid at the exit.';
   }
-  if (facts.has('wrong_zone')) advice += ' This vehicle should not use this zone.';
+  if (facts.has('wrong_zone') && !advice.includes('may not use')) advice += ' This vehicle should not use this zone.';
 
   return {
     status,

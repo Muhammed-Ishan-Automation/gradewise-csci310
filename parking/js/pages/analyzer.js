@@ -2,7 +2,7 @@
 
 import { getRepository, getClock, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js';
 import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES } from '../config.js';
-import { billableHours, minutesOver } from '../pricing.js';
+import { billableHours, minutesOver, isCapped } from '../pricing.js';
 import { decide } from '../rules.js';
 
 function priceLines(stay, decision) {
@@ -12,7 +12,7 @@ function priceLines(stay, decision) {
     ? '<li><span>Permit holder</span><span>AED 0</span></li>'
     : hours === 0
       ? `<li><span>Inside the ${GRACE_MINUTES}-minute grace period</span><span>AED 0</span></li>`
-      : `<li><span>${hours} h × ${aed(zone.rate)} × ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})${decision.fee === 60 ? ', capped' : ''}</span><span>${aed(decision.fee)}</span></li>`;
+      : `<li><span>${hours} h × ${aed(zone.rate)} × ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})${isCapped(stay) ? ', capped' : ''}</span><span>${aed(decision.fee)}</span></li>`;
   const fineLines = decision.fineList
     .map((f) => `<li><span>${f.fact === 'overstay_fine' ? `Overstay fine (${duration(minutesOver(stay.zone, stay.minutes))} over)` : 'Wrong-zone fine'}</span><span>${aed(f.amount)}</span></li>`)
     .join('');

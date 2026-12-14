@@ -2,7 +2,7 @@
 
 import { TicketRepository, MemoryStorage, Clock } from '../models.js';
 import { SAMPLE_TICKETS } from '../seed.js';
-import { SEEDED_KEY, STORAGE_KEY } from '../config.js';
+import { SEEDED_KEY, STORAGE_KEY, DEFAULT_CLOCK } from '../config.js';
 import { StorageError } from '../errors.js';
 
 let repository = null;
@@ -21,22 +21,29 @@ function pickStorage() {
   }
 }
 
+// The sample data goes with the default clock time, so set the clock first
+// (the repository refuses a parked vehicle that came in after the clock).
+function loadSamples() {
+  clock.set(DEFAULT_CLOCK);
+  repository.replaceAll(SAMPLE_TICKETS);
+}
+
 // One shared repository per page. Loads the sample data on the first visit.
 export function getRepository() {
   if (repository) return repository;
   const storage = pickStorage();
   clock = new Clock(storage);
   try {
-    repository = new TicketRepository(storage);
+    repository = new TicketRepository(storage, STORAGE_KEY, clock);
   } catch (err) {
     if (!(err instanceof StorageError)) throw err;
     storageWarning = `${err.message} The sample data has been loaded instead.`;
     storage.removeItem(STORAGE_KEY);
-    repository = new TicketRepository(storage);
-    repository.replaceAll(SAMPLE_TICKETS);
+    repository = new TicketRepository(storage, STORAGE_KEY, clock);
+    loadSamples();
   }
   if (storage.getItem(SEEDED_KEY) === null) {
-    if (repository.size === 0) repository.replaceAll(SAMPLE_TICKETS);
+    if (repository.size === 0) loadSamples();
     storage.setItem(SEEDED_KEY, 'yes');
   }
   if (repository.skippedOnLoad > 0) {
@@ -53,8 +60,10 @@ export function getClock() {
 // Every ticket as a "stay" at the demo clock time (with fee, fines and status).
 export const allStays = () => getRepository().all().map((t) => t.at(getClock().time));
 
+// Put back the sample tickets and the default clock time.
 export function resetSampleData() {
-  getRepository().replaceAll(SAMPLE_TICKETS);
+  getRepository();
+  loadSamples();
 }
 
 export function getStorageWarning() {

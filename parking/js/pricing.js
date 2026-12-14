@@ -34,6 +34,11 @@ export const billableHours = (minutes) => (minutes <= GRACE_MINUTES ? 0 : Math.c
 export const parkingFee = ({ zone, vehicle = 'Car', minutes, permit = false }) =>
   permit ? 0 : Math.min(DAILY_CAP, round2(billableHours(minutes) * ZONES[zone].rate * VEHICLES[vehicle]));
 
+// True when the daily cap made the fee lower than hours × rate × factor.
+// (Fix for bug B7: the Analyzer said "capped" for any fee of exactly AED 60.)
+export const isCapped = ({ zone, vehicle = 'Car', minutes, permit = false }) =>
+  !permit && round2(billableHours(minutes) * ZONES[zone].rate * VEHICLES[vehicle]) > DAILY_CAP;
+
 // How many minutes past the zone's time limit (0 if within it).
 export const minutesOver = (zone, minutes) => Math.max(0, minutes - ZONES[zone].maxMinutes);
 

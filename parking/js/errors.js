@@ -42,7 +42,7 @@ export class ZoneFullError extends AppError {
 
 export class TicketNotFoundError extends AppError {
   constructor(id) {
-    super(`No ticket with number ${id} was found.`);
+    super(String(id ?? '').trim() === '' ? 'No ticket number was given.' : `No ticket with number ${id} was found.`);
     this.id = id;
   }
 }

@@ -1,6 +1,6 @@
 // dashboard.js — Dashboard page: totals, spaces per zone, tickets needing attention, demo clock.
 
-import { allStays, getClock, startPage, escapeHtml, aed, duration, statusBadge, showMessage } from './common.js';
+import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage } from './common.js';
 import { ZONES, VEHICLES } from '../config.js';
 import { summarise, occupancy, statusCounts } from '../pricing.js';
 import { ValidationError } from '../errors.js';
@@ -78,7 +78,7 @@ startPage(() => {
     input.classList.remove('invalid');
     error.textContent = '';
     try {
-      const time = getClock().set(input.value);
+      const time = getClock().set(input.value, getRepository().all());
       input.value = time;
       document.getElementById('clock-label').textContent = time;
       showMessage(`Clock set to ${time}. Fees for parked vehicles now run up to ${time}.`, 'success');

@@ -98,6 +98,12 @@ export class MemoryStorage {
 }
 
 // The demo clock: the time of day used for vehicles that are still parked.
+// The still-parked ticket that came in last (null when nothing is parked).
+export const latestParked = (tickets) =>
+  tickets
+    .filter((t) => t.parked)
+    .reduce((latest, t) => (latest === null || parseTime(t.entry) > parseTime(latest.entry) ? t : latest), null);
+
 export class Clock {
   #storage;
   #key;
@@ -108,14 +114,23 @@ export class Clock {
   }
 
   get time() {
-    const saved = this.#storage.getItem(this.#key);
-    return saved !== null && parseTime(saved) !== null ? saved : DEFAULT_CLOCK;
+    const minutes = parseTime(this.#storage.getItem(this.#key) ?? '');
+    return minutes === null ? DEFAULT_CLOCK : formatTime(minutes); // always "09:00", never "9:00"
   }
 
-  set(time) {
+  // Move the clock. It cannot go back before a vehicle that is still parked
+  // came in, or that vehicle's stay would be negative (fix for bug B1).
+  set(time, tickets = []) {
     const minutes = parseTime(String(time ?? ''));
     if (minutes === null) {
       throw new ValidationError([{ field: 'clock', message: 'The clock must be a 24-hour time such as 18:00.' }]);
+    }
+    const blocker = latestParked(tickets);
+    if (blocker && parseTime(blocker.entry) > minutes) {
+      throw new ValidationError([{
+        field: 'clock',
+        message: `The clock cannot be earlier than ${blocker.entry}, because ${blocker.plate} (${blocker.id}) is still parked and came in at ${blocker.entry}.`,
+      }]);
     }
     this.#storage.setItem(this.#key, formatTime(minutes));
     return formatTime(minutes);
@@ -125,12 +140,14 @@ export class Clock {
 export class TicketRepository {
   #storage;
   #key;
+  #clock;               // optional Clock: a parked vehicle cannot come in after it
   #tickets = new Map(); // id -> Ticket
   #skipped = 0;         // records found in storage that failed validation
 
-  constructor(storage, key = STORAGE_KEY) {
+  constructor(storage, key = STORAGE_KEY, clock = null) {
     this.#storage = storage;
     this.#key = key;
+    this.#clock = clock;
     this.#load();
   }
 
@@ -149,6 +166,7 @@ export class TicketRepository {
     for (const item of list) {
       try {
         const ticket = Ticket.fromJSON(item);
+        if (this.#tickets.has(ticket.id)) throw new DuplicateTicketError(ticket.id); // keep the first copy
         this.#tickets.set(ticket.id, ticket);
       } catch {
         this.#skipped += 1;
@@ -156,22 +174,38 @@ export class TicketRepository {
     }
   }
 
-  #save() {
-    const json = JSON.stringify(this.all());
+  // Save a new set of tickets, and only then make it the current one. If the
+  // browser refuses to save, nothing changes in memory either, so the page
+  // never shows data that was not saved (fix for bug B3).
+  #commit(next) {
+    const json = JSON.stringify([...next.values()]);
     try {
       this.#storage.setItem(this.#key, json);
     } catch {
-      throw new StorageError('The browser refused to save the data (storage may be full or blocked).');
+      throw new StorageError('The browser refused to save the data (storage may be full or blocked). Nothing was changed.');
+    }
+    this.#tickets = next;
+  }
+
+  // The car park's rules for a ticket that is (still) parked, checked against
+  // `others` (every other ticket).
+  #checkSpace(ticket, others) {
+    if (!ticket.parked) return;
+    const other = others.find((t) => t.parked && t.plate === ticket.plate);
+    if (other) throw new AlreadyParkedError(ticket.plate, other.id);
+    const used = others.filter((t) => t.parked && t.zone === ticket.zone).length;
+    if (used >= ZONES[ticket.zone].capacity) throw new ZoneFullError(ticket.zone, ZONES[ticket.zone].capacity);
+    const now = this.#clock?.time;
+    if (now && parseTime(ticket.entry) > parseTime(now)) {
+      throw new ValidationError([{
+        field: 'entry',
+        message: `Entry time ${ticket.entry} is later than the clock (${now}). A vehicle that is still parked must have come in by then: type an exit time, or move the clock forward on the Dashboard.`,
+      }]);
     }
   }
 
-  // The car park's rules for a ticket that is (still) parked.
-  #checkSpace(ticket, ignoreId = null) {
-    if (!ticket.parked) return;
-    const other = this.all().find((t) => t.id !== ignoreId && t.parked && t.plate === ticket.plate);
-    if (other) throw new AlreadyParkedError(ticket.plate, other.id);
-    const used = this.all().filter((t) => t.id !== ignoreId && t.parked && t.zone === ticket.zone).length;
-    if (used >= ZONES[ticket.zone].capacity) throw new ZoneFullError(ticket.zone, ZONES[ticket.zone].capacity);
+  #othersThan(id) {
+    return this.all().filter((t) => t.id !== id);
   }
 
   get size() {
@@ -200,6 +234,9 @@ export class TicketRepository {
   // Next free ticket number: one more than the highest so far (PK1001 first).
   nextId() {
     const highest = this.all().reduce((max, t) => Math.max(max, Number(t.id.slice(2))), 1000);
+    if (highest >= 999999) {
+      throw new ValidationError([{ field: 'id', message: 'All ticket numbers up to PK999999 are used. Type a free number from PK1000 upwards.' }]);
+    }
     return `PK${highest + 1}`;
   }
 
@@ -207,18 +244,16 @@ export class TicketRepository {
   add(data) {
     const ticket = data instanceof Ticket ? data : new Ticket({ ...data, id: data.id || this.nextId() });
     if (this.#tickets.has(ticket.id)) throw new DuplicateTicketError(ticket.id);
-    this.#checkSpace(ticket);
-    this.#tickets.set(ticket.id, ticket);
-    this.#save();
+    this.#checkSpace(ticket, this.all());
+    this.#commit(new Map(this.#tickets).set(ticket.id, ticket));
     return ticket;
   }
 
   update(id, changes) {
     const current = this.get(id);
     const updated = current.with({ ...changes, id: current.id }); // the ticket number never changes
-    this.#checkSpace(updated, current.id);
-    this.#tickets.set(updated.id, updated);
-    this.#save();
+    this.#checkSpace(updated, this.#othersThan(current.id));
+    this.#commit(new Map(this.#tickets).set(updated.id, updated));
     return updated;
   }
 
@@ -231,8 +266,9 @@ export class TicketRepository {
 
   remove(id) {
     const ticket = this.get(id);
-    this.#tickets.delete(ticket.id);
-    this.#save();
+    const next = new Map(this.#tickets);
+    next.delete(ticket.id);
+    this.#commit(next);
     return ticket;
   }
 
@@ -254,9 +290,15 @@ export class TicketRepository {
       if (next.has(ticket.id)) {
         throw new ValidationError([{ field: 'file', message: `Record ${index + 1}: ticket ${ticket.id} appears twice.` }]);
       }
+      // The same car park rules as check-in, so a file cannot park one plate
+      // twice or overfill a zone (fix for bug B2).
+      try {
+        this.#checkSpace(ticket, [...next.values()]);
+      } catch (err) {
+        throw new ValidationError([{ field: 'file', message: `Record ${index + 1}: ${err.message}` }]);
+      }
       next.set(ticket.id, ticket);
     });
-    this.#tickets = next;
-    this.#save();
+    this.#commit(next);
   }
 }

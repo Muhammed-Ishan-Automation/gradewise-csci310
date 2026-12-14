@@ -4,7 +4,7 @@
 
 import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js';
 
-const TICKET_PATTERN = /^PK\d{4}$/;              // e.g. PK1003
+export const TICKET_PATTERN = /^PK\d{4,6}$/;     // e.g. PK1003 (up to PK999999, fix for bug B4)
 const PLATE_PATTERN = /^[A-Z]{1,3} ?\d{1,5}$/;   // e.g. D 48213 (fictional)
 
 export const FIELD_LABELS = Object.freeze({
@@ -60,7 +60,7 @@ export function validateTicket(input, { requireId = true } = {}) {
     if (id === '') {
       errors.push({ field: 'id', message: 'Ticket number is required.' });
     } else if (!TICKET_PATTERN.test(id)) {
-      errors.push({ field: 'id', message: 'Ticket number must be PK followed by 4 digits, for example PK1003.' });
+      errors.push({ field: 'id', message: 'Ticket number must be PK followed by 4 to 6 digits, for example PK1003.' });
     }
   }
 

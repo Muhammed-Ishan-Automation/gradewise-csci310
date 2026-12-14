@@ -11,6 +11,11 @@ import { parse, KEYWORDS } from './parser.js';
 import { callBuiltin, BUILTINS } from './builtins.js';
 import { InterpreterError } from './errors.js';
 import { ZONE_CODES } from '../config.js';
+import { TICKET_PATTERN } from '../validation.js';
+
+// The console takes one line at a time. A limit keeps very long or very deeply
+// nested input from overflowing the call stack (fix for bug B5).
+export const MAX_INPUT_LENGTH = 500;
 
 const typeOf = (v) => (typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : 'text');
 
@@ -54,7 +59,11 @@ export class Interpreter {
     let tokens = [];
     let ast = null;
     try {
-      tokens = tokenize(String(text ?? ''));
+      const source = String(text ?? '');
+      if (source.length > MAX_INPUT_LENGTH) {
+        throw new InterpreterError(`The expression is too long (${source.length} characters). Please keep it to ${MAX_INPUT_LENGTH} characters or fewer.`, null);
+      }
+      tokens = tokenize(source);
       ast = parse(tokens);
       const value = this.evaluate(ast);
       return { ok: true, value, output: formatValue(value), tokens, ast };
@@ -95,7 +104,7 @@ export class Interpreter {
           }
           let hint = '';
           if (ZONE_CODES.includes(upper)) hint = ` Zones are text, so put it in double quotes: "${upper}".`;
-          else if (/^PK\d{4}$/.test(upper)) hint = ` Ticket numbers are text, so put it in double quotes: "${upper}".`;
+          else if (TICKET_PATTERN.test(upper)) hint = ` Ticket numbers are text, so put it in double quotes: "${upper}".`;
           throw new InterpreterError(`Unknown name "${node.name}". Define it first with LET ${node.name} = ...${hint}`, node.pos);
         }
         return this.#env.get(node.name);

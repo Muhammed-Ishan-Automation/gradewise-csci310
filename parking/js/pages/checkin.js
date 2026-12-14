@@ -56,6 +56,10 @@ function updatePreview(form) {
   const entry = parseTime(data.entry);
   const exitText = data.exit.trim();
   const exit = exitText === '' ? parseTime(getClock().time) : parseTime(exitText);
+  if (exitText === '' && entry !== null && exit !== null && entry > exit) {
+    preview.textContent = `Price: the entry time is later than the clock (${getClock().time}). Type an exit time, or move the clock forward on the Dashboard.`;
+    return;
+  }
   if (!ZONES[data.zone] || !VEHICLE_TYPES.includes(data.vehicle) || entry === null || exit === null || exit < entry) {
     preview.textContent = 'Price: enter the zone, vehicle and a valid entry time to see it.';
     return;

@@ -127,10 +127,16 @@ startPage(() => {
     }
     const del = event.target.closest('[data-delete]');
     if (!del) return;
-    const ticket = repo.get(del.dataset.delete);
-    if (!window.confirm(`Delete ticket ${ticket.id} for ${ticket.plate}? This cannot be undone.`)) return;
-    repo.remove(ticket.id);
-    showMessage(`Deleted ticket ${ticket.id} (${ticket.plate}).`, 'success');
+    // The ticket may have been deleted in another tab, and saving can fail, so
+    // show a message instead of a silent console error (fix for bug B9).
+    try {
+      const ticket = repo.get(del.dataset.delete);
+      if (!window.confirm(`Delete ticket ${ticket.id} for ${ticket.plate}? This cannot be undone.`)) return;
+      repo.remove(ticket.id);
+      showMessage(`Deleted ticket ${ticket.id} (${ticket.plate}).`, 'success');
+    } catch (err) {
+      showMessage(err.message, 'error');
+    }
     render();
   });
 
@@ -144,10 +150,14 @@ startPage(() => {
 
   document.getElementById('reset-button').addEventListener('click', () => {
     if (!window.confirm('Replace all tickets with the sample data and set the clock back to 18:00? Your changes will be lost.')) return;
-    resetSampleData();
-    getClock().set('18:00');
-    document.getElementById('clock-label').textContent = '18:00';
-    showMessage('The sample data has been restored and the clock set to 18:00.', 'success');
+    try {
+      resetSampleData();
+    } catch (err) {
+      showMessage(err.message, 'error');
+      return;
+    }
+    document.getElementById('clock-label').textContent = getClock().time;
+    showMessage(`The sample data has been restored and the clock set to ${getClock().time}.`, 'success');
     render();
   });
 
