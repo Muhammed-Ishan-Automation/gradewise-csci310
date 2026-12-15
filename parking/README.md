@@ -52,15 +52,20 @@ fee and fine calculations.
 
 ### Parking policy (in `js/config.js`)
 
-| Zone | Spaces | Rate per hour | Time limit | Who may park |
-|---|---|---|---|---|
-| A · Short stay | 40 | AED 5 | 4 h | any vehicle |
-| B · Long stay | 60 | AED 3 | 12 h | any vehicle |
-| EV · EV charging | 8 | AED 6 | 3 h | electric vehicles only |
-| VIP · Reserved | 6 | AED 10 | 12 h | permit holders only |
+| Zone | Spaces | Rate per hour | Peak rate | Time limit | Who may park |
+|---|---|---|---|---|---|
+| A · Short stay | 40 | AED 5 | AED 6 | 4 h | any vehicle |
+| B · Long stay | 60 | AED 3 | AED 4 | 12 h | any vehicle |
+| EV · EV charging | 8 | AED 6 | AED 6 | 3 h | electric vehicles only |
+| VIP · Reserved | 6 | AED 10 | AED 10 | 12 h | permit holders only |
 
 - Paid hours are 08:00 to 22:00, as on Dubai's public parking. Time before 08:00 or after 22:00 is free and does
   not count toward a zone's time limit.
+- Parking is free all day on **Sundays and public holidays** (in `PUBLIC_HOLIDAYS`: Eid Al Etihad, 2 to 4 December
+  2026, and New Year's Day, 1 January 2027). On a free day there is no fee and no overstay fine; a wrong-zone fine
+  still applies.
+- **Peak hours** are 08:00 to 10:00 and 16:00 to 20:00. Each started hour is charged at the rate in force when
+  that hour starts.
 - The first 15 minutes are free; after that every started hour (inside paid hours) is charged.
 - Vehicle factor: Car 1, Electric 1, SUV 1.25, Motorbike 0.5. Fees for one stay are capped at AED 60.
 - Campus permit holders pay no fee and are not fined for an overstay. The campus permit is a student semester
@@ -71,8 +76,9 @@ fee and fine calculations.
 - Plates follow UAE codes: 1–2 letters (Dubai, for example `D 48213` or `AA 123`) or a 1–2 digit code (Abu Dhabi
   and Sharjah, for example `1 23456`), then up to 5 digits.
 - A vehicle still parked more than 2 hours past its limit (or past its limit in the wrong zone) can be towed.
-- Stays start and end on the same day. Vehicles still parked are priced up to the **demo clock** (default 18:00),
-  which can be changed on the Dashboard. This keeps the sample data and the demo the same at any time of day.
+- Stays start and end on the same day, and the whole car park is shown for one **demo day** (default Thursday
+  24 December 2026). Vehicles still parked are priced up to the **demo clock** (default 18:00). Both can be
+  changed on the Dashboard; the date accepts `2026-12-24` or `24/12/2026`. This keeps the sample data and the demo the same at any time of day.
   The clock cannot be set earlier than a vehicle that is still parked came in, and a vehicle that is still
   parked cannot be checked in after the clock.
 
@@ -80,9 +86,11 @@ fee and fine calculations.
 
 | Dubai rule (source) | ParkWise |
 |---|---|
-| Paid parking 8 AM to 10 PM; free outside these hours, on Sundays and on public holidays ([Khaleej Times](https://www.khaleejtimes.com/uae/transport/dubai-free-parking-shifted-to-sundays-instead-of-fridays-what-you-need-to-know)) | Paid hours 08:00 to 22:00. Tickets carry a time but no date, so Sundays and holidays are not modelled. |
+| Paid parking 8 AM to 10 PM; free outside these hours, on Sundays and on public holidays ([Khaleej Times](https://www.khaleejtimes.com/uae/transport/dubai-free-parking-shifted-to-sundays-instead-of-fridays-what-you-need-to-know)) | Paid hours 08:00 to 22:00; free all day on Sundays and on the listed public holidays. |
+| Free public parking for the Eid Al Etihad holiday, Wednesday 2 to Friday 4 December 2026 ([Khaleej Times](https://www.khaleejtimes.com/uae/dubai-announces-free-public-parking-eid-al-etihad-holidays-2026)); New Year's Day holiday on Friday 1 January 2027 ([The National](https://www.thenationalnews.com/news/uae/2026/12/13/new-years-day-holiday-confirmed-for-uae-public-and-private-sector/)) | These four dates are in `PUBLIC_HOLIDAYS` in `js/config.js`. |
 | Roadside parking at most 4 hours, parking lots 24 hours (same source) | Zone A (short stay) 4 hours, zone B (long stay) 12 hours. |
-| Hourly tariffs about AED 2 to 6, with a day rate of AED 20 to 40 in some zones ([The National](https://www.thenationalnews.com/news/uae/2025/04/04/dubai-variable-parking/)) | AED 3 to 10 an hour, at most AED 60 in fees a day. ParkWise uses one rate all day; Dubai's peak rates (8–10 AM, 4–8 PM) are not modelled. |
+| Hourly tariffs about AED 2 to 6, with a day rate of AED 20 to 40 in some zones ([The National](https://www.thenationalnews.com/news/uae/2025/04/04/dubai-variable-parking/)) | AED 3 to 10 an hour, at most AED 60 in fees a day. |
+| Variable tariff since 4 April 2025: peak hours 8–10 AM and 4–8 PM, not on Sundays and public holidays; AED 6 an hour for premium spaces and AED 4 for standard ones at peak ([Dubai Media Office](https://www.mediaoffice.ae/en/news/2025/march/26-03/variable-parking-tariff-policy-to-take-effect-on-4-april-2025), [The National](https://www.thenationalnews.com/news/uae/2025/04/04/dubai-variable-parking/)) | Peak 08:00–10:00 and 16:00–20:00: zone A AED 6 (premium), zone B AED 4 (standard); EV and VIP keep one rate. |
 | Fines: AED 100 for exceeding the time, AED 150 for not paying, AED 1,000 for a reserved space without a permit ([RTA fines](https://rta.ae/wps/portal/rta/ae/home/about-rta/fines)); AED 1,000 for misusing an EV space ([Gulf News, quoting the RTA](https://gulfnews.com/news/uae/transport/dh1-000-fine-for-drivers-doing-this-in-dubai-1.2184411)) | AED 100 overstay, AED 1,000 wrong zone (EV or reserved). |
 | Parkin subscriptions: plots only AED 700 for 3 months ([Khaleej Times](https://www.khaleejtimes.com/uae/dubai-variable-parking-fees-subscriptions-tariffs-zones)) | Student semester permit AED 700. |
 | Dubai plates: a letter code (one letter or a double letter such as AA) and up to 5 digits ([Wikipedia](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_the_United_Arab_Emirates)) | Plate check: 1–2 letters or a 1–2 digit code, then up to 5 digits. |
@@ -152,7 +160,9 @@ TIME       := 1–2 digits ":" 2 digits, from 00:00 to 23:59
 | `HOURS(minutes)` | hours charged | `HOURS(95)` → 2 |
 | `FREE(minutes)` | inside the 15-minute grace period? | `FREE(12)` → True |
 | `RATE(zone)` | hourly rate | `RATE("EV")` → 6 |
-| `FEE(zone, minutes, [vehicle])` | parking fee | `FEE("A", 95)` → 10, `FEE("A", 95, "SUV")` → 12.5 |
+| `FEE(zone, minutes, [vehicle], [entry])` | parking fee; with an entry time, peak hours cost the peak rate | `FEE("A", 95)` → 10, `FEE("A", 95, "SUV")` → 12.5, `FEE("A", 95, "Car", 08:30)` → 12 |
+| `PEAK(time)` | is this a peak hour? | `PEAK(09:00)` → True |
+| `DAY([date])` | is the day paid or free? (no date: the demo day) | `DAY("2027-01-01")` → Friday: free all day (New Year's Day) |
 | `OVERSTAY(zone, minutes)` | minutes past the limit | `OVERSTAY("A", 300)` → 60 |
 | `FINE(zone, minutes, [vehicle], [permit])` | fines from the rule engine | `FINE("EV", 200, "Car")` → 1100 |
 | `ALLOWED(zone, vehicle, [permit])` | may this vehicle use the zone? | `ALLOWED("VIP", "Car", TRUE)` → True |
@@ -160,7 +170,7 @@ TIME       := 1–2 digits ":" 2 digits, from 00:00 to 23:59
 | `SPACES(zone)` | free spaces now | `SPACES("EV")` → 7 |
 | `DUE("ticket")` | owed by a saved ticket | `DUE("PK1006")` → 1012 |
 | `STATUS("ticket")` | rule-engine decision | `STATUS("PK1003")` → Tow risk |
-| `REVENUE()` | money taken from vehicles that left | `REVENUE()` → 1366.75 |
+| `REVENUE()` | money taken from vehicles that left | `REVENUE()` → 1371.5 |
 | `CLOCK()`, `TIME(minutes)` | demo clock; minutes shown as a time | `TIME(CLOCK())` → 18:00 |
 | `SUM`, `MAX`, `MIN`, `ROUND`, `HELP` | general helpers | `ROUND(DURATION(08:10, 11:00) / 60, 1)` → 2.8 |
 
@@ -197,8 +207,9 @@ Node.js 20 or newer, inside `parking/`:
 npm test
 ```
 
-52 automated tests cover pricing, the rule engine, the models and validation, the interpreter, the 11 bugs
-fixed after our engineering review, and the phone and Dubai-rules fixes (B12 to B17). Results and the bug list are in [`docs/TESTING.md`](docs/TESTING.md).
+59 automated tests cover pricing, the rule engine, the models and validation, the interpreter, the 11 bugs
+fixed after our engineering review, the phone and Dubai-rules fixes (B12 to B17), and free days and peak prices
+(`tests/dubai.test.js`). Results and the bug list are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## 6. Folder layout
 
