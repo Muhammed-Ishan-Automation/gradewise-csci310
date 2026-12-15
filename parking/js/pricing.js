@@ -3,7 +3,7 @@
 // value. Nothing is changed in place, and there are no counter loops;
 // map, filter and reduce do the iteration.
 
-import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE, PAID_FROM, PAID_UNTIL, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from './config.js?v=5';
+import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE, PAID_FROM, PAID_UNTIL, PEAK_PERIODS, FREE_WEEKDAY, PUBLIC_HOLIDAYS, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from './config.js?v=6';
 
 // ---- small building blocks -------------------------------------------------
 
@@ -37,19 +37,58 @@ export const chargedMinutes = (stay) => stay.paidMinutes ?? stay.minutes;
 // The first 15 minutes are free; after that every started hour is charged.
 export const billableHours = (minutes) => (minutes <= GRACE_MINUTES ? 0 : Math.ceil(minutes / 60));
 
-// Fee = billable hours × zone rate × vehicle factor, never more than the daily cap.
-// Permit holders park free.
 // Hours charged for a stay: the grace period and the hour rule are applied to
 // the minutes inside paid hours.
 export const chargedHours = (stay) => billableHours(chargedMinutes(stay));
 
-export const parkingFee = (stay) =>
-  stay.permit ? 0 : Math.min(DAILY_CAP, round2(chargedHours(stay) * ZONES[stay.zone].rate * VEHICLES[stay.vehicle ?? 'Car']));
+// ---- peak hours and free days ---------------------------------------------
 
-// True when the daily cap made the fee lower than hours × rate × factor.
+// True if a time of day (minutes since midnight) is in peak hours.
+export const isPeak = (minute) => PEAK_PERIODS.some(([from, until]) => minute >= from && minute < until);
+
+// The rate for an hour that starts at `minute`. With no time of day (a stay
+// made only from a length) the normal, off-peak rate is used.
+export const rateAt = (zone, minute) =>
+  (minute !== null && minute !== undefined && isPeak(minute) ? ZONES[zone].peakRate : ZONES[zone].rate);
+
+// When each charged hour starts. The paid part of a stay begins at
+// stay.paidFrom, and the hours follow one another from there.
+export const hourStarts = (stay) =>
+  Array.from({ length: chargedHours(stay) }, (_, i) => (stay.paidFrom === undefined || stay.paidFrom === null ? null : stay.paidFrom + 60 * i));
+
+// Each started hour is charged at the rate in force when it starts.
+export const hourRates = (stay) => hourStarts(stay).map((start) => rateAt(stay.zone, start));
+
+export const peakHours = (stay) => hourStarts(stay).filter((start) => start !== null && isPeak(start)).length;
+
+// Fee before the daily cap: the hour rates added up, times the vehicle factor.
+const uncappedFee = (stay) => round2(sum(hourRates(stay)) * VEHICLES[stay.vehicle ?? 'Car']);
+
+// Fee = charged hours at their rates × vehicle factor, never more than the
+// daily cap. Permit holders park free.
+export const parkingFee = (stay) => (stay.permit ? 0 : Math.min(DAILY_CAP, uncappedFee(stay)));
+
+// True when the daily cap made the fee lower than the hours added up.
 // (Fix for bug B7: the Analyzer said "capped" for any fee of exactly AED 60.)
-export const isCapped = (stay) =>
-  !stay.permit && round2(chargedHours(stay) * ZONES[stay.zone].rate * VEHICLES[stay.vehicle ?? 'Car']) > DAILY_CAP;
+export const isCapped = (stay) => !stay.permit && uncappedFee(stay) > DAILY_CAP;
+
+const WEEKDAYS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+
+// "2026-12-24" -> "Thursday". The date is read as a calendar day (UTC), so the
+// answer is the same in every time zone.
+export const weekdayOf = (date) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+};
+
+// Why parking is free all day on this date, or null on a paid day.
+export const freeDayReason = (date) =>
+  (Object.hasOwn(PUBLIC_HOLIDAYS, date)
+    ? `Public holiday (${PUBLIC_HOLIDAYS[date]})`
+    : weekdayOf(date) === FREE_WEEKDAY ? FREE_WEEKDAY : null);
+
+// Everything about one day: its weekday and whether parking is free.
+export const dayInfo = (date) => ({ date, weekday: weekdayOf(date), freeReason: freeDayReason(date) });
 
 // What a student or staff member pays in a semester without a permit, and how
 // much the semester permit saves (a negative saving means paying by the hour is cheaper).

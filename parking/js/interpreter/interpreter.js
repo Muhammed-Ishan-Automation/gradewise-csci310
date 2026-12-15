@@ -6,12 +6,12 @@
 //
 //   text --tokenize--> tokens --parse--> AST --evaluate--> value --format--> output
 
-import { tokenize } from './lexer.js?v=5';
-import { parse, KEYWORDS } from './parser.js?v=5';
-import { callBuiltin, BUILTINS } from './builtins.js?v=5';
-import { InterpreterError } from './errors.js?v=5';
-import { ZONE_CODES } from '../config.js?v=5';
-import { TICKET_PATTERN } from '../validation.js?v=5';
+import { tokenize } from './lexer.js?v=6';
+import { parse, KEYWORDS } from './parser.js?v=6';
+import { callBuiltin, BUILTINS } from './builtins.js?v=6';
+import { InterpreterError } from './errors.js?v=6';
+import { ZONE_CODES, DEFAULT_DATE } from '../config.js?v=6';
+import { TICKET_PATTERN } from '../validation.js?v=6';
 
 // The console takes one line at a time. A limit keeps very long or very deeply
 // nested input from overflowing the call stack (fix for bug B5).
@@ -34,14 +34,16 @@ const noData = {
   },
   allStays: () => [],
   clockMinutes: () => 18 * 60,
+  demoDate: () => DEFAULT_DATE,
 };
 
 export class Interpreter {
   #env = new Map();
   #data;
 
-  // data: an object with getStay(id), allStays() and clockMinutes(), used by
-  // DUE, STATUS, SPACES, REVENUE and CLOCK. The app passes in its tickets.
+  // data: an object with getStay(id), allStays(), clockMinutes() and
+  // demoDate(), used by DUE, STATUS, SPACES, REVENUE, CLOCK and DAY. The app
+  // passes in its tickets and its demo clock.
   constructor(data = noData) {
     this.#data = data;
   }

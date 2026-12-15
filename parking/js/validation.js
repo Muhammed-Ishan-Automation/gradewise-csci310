@@ -2,7 +2,7 @@
 // Each check runs in order and pushes a message onto the `errors` list.
 // The result is a list of every problem, so the form can show them all at once.
 
-import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js?v=5';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js?v=6';
 
 export const TICKET_PATTERN = /^PK\d{4,6}$/;     // e.g. PK1003 (up to PK999999, fix for bug B4)
 // UAE plates: a code and up to 5 digits. Dubai codes are 1 or 2 letters
@@ -52,6 +52,36 @@ export function formatTime(totalMinutes) {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+// Read a date and return it as "YYYY-MM-DD", or null if it is not a real
+// date. Accepted forms: "2026-12-24" (what a phone's date picker gives) and
+// day first, as written in the UAE: "24/12/2026", "24-12-2026" or "24.12.2026".
+// Written step by step: split into three numbers, then check each one.
+export function parseDate(text) {
+  if (typeof text !== 'string') return null;
+  const parts = text.trim().split(/[-/.]/);
+  if (parts.length !== 3) return null;
+  for (const part of parts) {
+    if (part === '' || part.length > 4) return null;
+    for (const ch of part) {
+      if (ch < '0' || ch > '9') return null;
+    }
+  }
+  let year;
+  let month;
+  let day;
+  if (parts[0].length === 4) {
+    year = Number(parts[0]); month = Number(parts[1]); day = Number(parts[2]);
+  } else if (parts[2].length === 4) {
+    day = Number(parts[0]); month = Number(parts[1]); year = Number(parts[2]);
+  } else {
+    return null; // a two-digit year is ambiguous
+  }
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
+  const daysInMonth = [31, (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (day > daysInMonth[month - 1]) return null;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 // One spelling per plate, so "d48213" and "D 48213" are the same vehicle:

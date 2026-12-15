@@ -4,15 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=5';
-import { validateTicket, normalisePlate } from '../js/validation.js?v=5';
-import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=5';
-import { decide } from '../js/rules.js?v=5';
-import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=5';
-import { BUILTINS } from '../js/interpreter/builtins.js?v=5';
-import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=5';
-import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=5';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
+import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=6';
+import { validateTicket, normalisePlate } from '../js/validation.js?v=6';
+import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=6';
+import { decide } from '../js/rules.js?v=6';
+import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=6';
+import { BUILTINS } from '../js/interpreter/builtins.js?v=6';
+import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=6';
+import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=6';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=6';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 
@@ -191,16 +191,18 @@ test('B14: only time inside paid hours (08:00 to 22:00) is charged and counted',
   const early = new Ticket(SAMPLE_TICKETS[1]).at('18:00');
   assert.equal(early.minutes, 555);
   assert.equal(early.paidMinutes, 525);
-  assert.equal(early.fee, 33.75); // 9 h × AED 3 × 1.25, not 10 h
+  // 9 h, not 10: 08:00, 09:00 and 16:00 at the AED 4 peak rate, six at AED 3, × 1.25
+  assert.equal(early.fee, 37.5);
   // a stay only at night is free and is not an overstay
   const night = new Ticket(car('PK2001', 'D 101', { entry: '22:10', exit: '23:55' })).at('18:00');
   assert.equal(night.fee, 0);
   assert.equal(night.status, 'Free');
   assert.match(night.decision.advice, /outside paid hours/);
   // 18:00 to 23:59 in zone A has 4 paid hours: at the limit, so no overstay fine
+  // (18:00 and 19:00 are peak hours at AED 6, 20:00 and 21:00 cost AED 5)
   const evening = new Ticket(car('PK2002', 'D 102', { entry: '18:00', exit: '23:59' })).at('18:00');
   assert.equal(evening.fines, 0);
-  assert.equal(evening.fee, 20);
+  assert.equal(evening.fee, 22);
   // 07:50 to 08:10 has 10 paid minutes, inside the grace period
   assert.equal(paidMinutesBetween(470, 490), 10);
   assert.equal(new Ticket(car('PK2003', 'D 103', { entry: '07:50', exit: '08:10' })).at('18:00').fee, 0);

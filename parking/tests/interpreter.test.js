@@ -1,11 +1,11 @@
 // Tests for the ParkScript interpreter: lexer, parser and evaluator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenize } from '../js/interpreter/lexer.js?v=5';
-import { parse } from '../js/interpreter/parser.js?v=5';
-import { Interpreter, astToText } from '../js/interpreter/interpreter.js?v=5';
-import { Ticket } from '../js/models.js?v=5';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
+import { tokenize } from '../js/interpreter/lexer.js?v=6';
+import { parse } from '../js/interpreter/parser.js?v=6';
+import { Interpreter, astToText } from '../js/interpreter/interpreter.js?v=6';
+import { Ticket } from '../js/models.js?v=6';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=6';
 
 const stays = SAMPLE_TICKETS.map((t) => new Ticket(t).at('18:00'));
 const data = {
@@ -64,7 +64,7 @@ test('commands that read the car park data', () => {
   assert.equal(out('STATUS("PK1003")'), 'Tow risk');
   assert.equal(out('DUE("PK1006")'), '1012');
   assert.equal(out('SPACES("EV")'), '7');
-  assert.equal(out('REVENUE()'), '1366.75');
+  assert.equal(out('REVENUE()'), '1371.5');
   assert.equal(out('TIME(CLOCK() - 90)'), '16:30');
 });
 
@@ -84,7 +84,7 @@ test('invalid input gives a clear error and a position', () => {
   assert.match(err('DURATION(11:00, 08:30)').error, /exit time is before the entry time/);
   assert.match(err('25:00').error, /not a real time of day/);
   assert.match(err('8:5').error, /HH:MM/);
-  assert.match(err('FEE("A")').error, /expects 2 to 3 arguments but got 1/);
+  assert.match(err('FEE("A")').error, /expects 2 to 4 arguments but got 1/);
   assert.match(err('HOURS(-5)').error, /whole minutes from 0 to 1440/);
   assert.match(err('FEE').error, /needs brackets/);
   assert.match(err('PARK(5)').error, /Unknown command "PARK"/);

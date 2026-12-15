@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {
   billableHours, parkingFee, minutesOver, finesFor, totalFines, occupancy, summarise,
   filterAndSort, pipe, allOf, round2,
-} from '../js/pricing.js?v=5';
-import { Ticket } from '../js/models.js?v=5';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
+} from '../js/pricing.js?v=6';
+import { Ticket } from '../js/models.js?v=6';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=6';
 
 const stays = SAMPLE_TICKETS.map((t) => new Ticket(t).at('18:00'));
 
@@ -44,9 +44,9 @@ test('summary of the sample data at 18:00', () => {
   const s = summarise(stays);
   assert.equal(s.count, 12);
   assert.equal(s.parked, 4);
-  assert.equal(s.revenue, 1366.75);
+  assert.equal(s.revenue, 1371.5);
   assert.equal(s.fineRevenue, 1200);
-  assert.equal(s.owedNow, 1182.5);
+  assert.equal(s.owedNow, 1188);
 });
 
 test('filterAndSort filters by every criterion and does not change its input', () => {

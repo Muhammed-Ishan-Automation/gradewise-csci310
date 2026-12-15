@@ -1,11 +1,11 @@
 // checkin.js — Check In / Edit Ticket page (form, validation and saving).
 
-import { getRepository, getClock, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge } from './common.js?v=5';
-import { ZONES, VEHICLE_TYPES } from '../config.js?v=5';
-import { validateTicket, parseTime } from '../validation.js?v=5';
-import { minutesBetween, paidMinutesBetween } from '../pricing.js?v=5';
-import { decide } from '../rules.js?v=5';
-import { ValidationError, DuplicateTicketError, AlreadyParkedError, ZoneFullError, TicketNotFoundError } from '../errors.js?v=5';
+import { getRepository, getClock, stayOf, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge } from './common.js?v=6';
+import { ZONES, VEHICLE_TYPES, PAID_FROM } from '../config.js?v=6';
+import { validateTicket, parseTime } from '../validation.js?v=6';
+import { minutesBetween, paidMinutesBetween, freeDayReason } from '../pricing.js?v=6';
+import { decide } from '../rules.js?v=6';
+import { ValidationError, DuplicateTicketError, AlreadyParkedError, ZoneFullError, TicketNotFoundError } from '../errors.js?v=6';
 
 const FIELDS = ['id', 'plate', 'vehicle', 'zone', 'entry', 'exit', 'permit'];
 
@@ -64,10 +64,22 @@ function updatePreview(form) {
     preview.textContent = 'Price: enter the zone, vehicle and a valid entry time to see it.';
     return;
   }
-  const stay = { zone: data.zone, vehicle: data.vehicle, permit: data.permit, minutes: minutesBetween(entry, exit), paidMinutes: paidMinutesBetween(entry, exit), parked: exitText === '' };
+  // the same stay a saved ticket would make, on the demo day
+  const freeDay = freeDayReason(getClock().date);
+  const stay = {
+    zone: data.zone,
+    vehicle: data.vehicle,
+    permit: data.permit,
+    minutes: minutesBetween(entry, exit),
+    paidMinutes: freeDay ? 0 : paidMinutesBetween(entry, exit),
+    paidFrom: Math.max(entry, PAID_FROM),
+    freeDay,
+    parked: exitText === '',
+  };
   const d = decide(stay);
   const upTo = exitText === '' ? ` so far (clock ${getClock().time})` : '';
-  preview.innerHTML = `Stay ${duration(stay.minutes)}${escapeHtml(upTo)}: fee ${aed(d.fee)} + fines ${aed(d.fines)} = <strong>${aed(d.totalDue)}</strong> ${statusBadge(d.status)}`;
+  const paidNote = freeDay ? ` on a free day (${freeDay})` : stay.paidMinutes !== stay.minutes ? `, ${duration(stay.paidMinutes)} in paid hours` : '';
+  preview.innerHTML = `Stay ${duration(stay.minutes)}${escapeHtml(upTo)}${escapeHtml(paidNote)}: fee ${aed(d.fee)} + fines ${aed(d.fines)} = <strong>${aed(d.totalDue)}</strong> ${statusBadge(d.status)}`;
 }
 
 startPage(() => {
@@ -76,7 +88,7 @@ startPage(() => {
   form.elements.vehicle.innerHTML = '<option value="">Choose a vehicle…</option>' +
     VEHICLE_TYPES.map((v) => `<option>${escapeHtml(v)}</option>`).join('');
   form.elements.zone.innerHTML = '<option value="">Choose a zone…</option>' +
-    Object.entries(ZONES).map(([code, z]) => `<option value="${code}">${code} · ${escapeHtml(z.name)} (${aed(z.rate)}/h)</option>`).join('');
+    Object.entries(ZONES).map(([code, z]) => `<option value="${code}">${code} · ${escapeHtml(z.name)} (${aed(z.rate)}/h${z.peakRate !== z.rate ? `, ${z.peakRate} at peak` : ''})</option>`).join('');
 
   // Edit mode when the page is opened as checkin.html?id=PK1003
   const editId = new URLSearchParams(window.location.search).get('id');
@@ -144,11 +156,11 @@ startPage(() => {
     try {
       if (editing) {
         editing = repo.update(editing.id, data);
-        const stay = editing.at(getClock().time);
+        const stay = stayOf(editing);
         showMessage(`Saved ticket ${editing.id} for ${editing.plate}. Amount: ${aed(stay.totalDue)} (${stay.status}).`, 'success');
       } else {
         const ticket = repo.add(data);
-        const stay = ticket.at(getClock().time);
+        const stay = stayOf(ticket);
         showMessage(`Checked in ${ticket.plate} on ticket ${ticket.id} in zone ${ticket.zone}. ${stay.parked ? 'Owed so far' : 'Amount'}: ${aed(stay.totalDue)}.`, 'success');
         keepMessage = true;
         form.reset();

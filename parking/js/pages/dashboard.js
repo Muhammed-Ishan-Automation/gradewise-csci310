@@ -1,9 +1,9 @@
 // dashboard.js — Dashboard page: totals, spaces per zone, tickets needing attention, demo clock.
 
-import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage } from './common.js?v=5';
-import { ZONES, VEHICLES } from '../config.js?v=5';
-import { summarise, occupancy, statusCounts } from '../pricing.js?v=5';
-import { ValidationError } from '../errors.js?v=5';
+import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage, showClock, clockText, longDate } from './common.js?v=6';
+import { ZONES, VEHICLES } from '../config.js?v=6';
+import { summarise, occupancy, statusCounts, freeDayReason } from '../pricing.js?v=6';
+import { ValidationError } from '../errors.js?v=6';
 
 function statCard(label, value, sub = '') {
   return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
@@ -11,7 +11,16 @@ function statCard(label, value, sub = '') {
 
 const STATUS_BAR = { 'Tow risk': 'fail', Fined: 'warn', 'Standard fee': 'pass', Free: 'excellent' };
 
+function dayNote() {
+  const date = getClock().date;
+  const free = freeDayReason(date);
+  document.getElementById('day-note').innerHTML = free
+    ? `<span class="badge badge-excellent">Free day</span> ${escapeHtml(longDate(date))}: ${escapeHtml(free)}, so parking is free all day. Fines still apply.`
+    : `<span class="badge badge-pass">Paid day</span> ${escapeHtml(longDate(date))}: peak prices 08:00 to 10:00 and 16:00 to 20:00.`;
+}
+
 function render() {
+  dayNote();
   const stays = allStays();
   const stats = summarise(stays);
   const zones = occupancy(stays);
@@ -64,6 +73,7 @@ startPage(() => {
       <td><strong>${code}</strong> · ${escapeHtml(z.name)}</td>
       <td>${z.capacity}</td>
       <td class="num">${aed(z.rate)}</td>
+      <td class="num">${aed(z.peakRate)}</td>
       <td>${duration(z.maxMinutes)}</td>
       <td>${z.evOnly ? 'Electric vehicles only' : z.permitOnly ? 'Permit holders only' : `Any vehicle (${Object.keys(VEHICLES).length} types)`}</td>
     </tr>`)
@@ -71,22 +81,29 @@ startPage(() => {
 
   const form = document.getElementById('clock-form');
   const input = form.elements.clock;
+  const dateInput = form.elements.date;
   input.value = getClock().time;
+  dateInput.value = getClock().date;
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const error = document.getElementById('clock-error');
     input.classList.remove('invalid');
+    dateInput.classList.remove('invalid');
     error.textContent = '';
     try {
+      const date = getClock().setDate(dateInput.value);
+      dateInput.value = date;
       const time = getClock().set(input.value, getRepository().all());
       input.value = time;
-      document.getElementById('clock-label').textContent = time;
-      showMessage(`Clock set to ${time}. Fees for parked vehicles now run up to ${time}.`, 'success');
+      showClock();
+      showMessage(`Demo clock set to ${clockText()}. Fees for parked vehicles now run up to ${time}.`, 'success');
       render();
     } catch (err) {
       if (!(err instanceof ValidationError)) throw err;
-      input.classList.add('invalid');
+      (err.errors?.[0]?.field === 'date' ? dateInput : input).classList.add('invalid');
       error.textContent = err.message;
+      showClock();
+      render();
     }
   });
 

@@ -1,9 +1,9 @@
 // interpreter-page.js — connects the ParkScript interpreter to the page.
 
-import { getRepository, getClock, allStays, startPage, escapeHtml } from './common.js?v=5';
-import { parseTime } from '../validation.js?v=5';
-import { Interpreter, astToText, formatValue } from '../interpreter/interpreter.js?v=5';
-import { BUILTINS } from '../interpreter/builtins.js?v=5';
+import { getRepository, getClock, allStays, stayOf, startPage, escapeHtml } from './common.js?v=6';
+import { parseTime } from '../validation.js?v=6';
+import { Interpreter, astToText, formatValue } from '../interpreter/interpreter.js?v=6';
+import { BUILTINS } from '../interpreter/builtins.js?v=6';
 
 const EXAMPLES = [
   'FEE("A", 95)',
@@ -18,6 +18,8 @@ const EXAMPLES = [
   'DUE("PK1006")',
   'REVENUE()',
   'TIME(CLOCK())',
+  'DAY("2027-01-01")',
+  'FEE("A", 95, "Car", 08:30)',
   'HELP()',
 ];
 const BAD_EXAMPLES = ['FEE(A, 90)', 'FEE("Z", 90)', 'DURATION(11:00, 08:30)', '25:00', 'FINE("A",', 'PARK(5)', 'FEE("A")'];
@@ -25,9 +27,10 @@ const BAD_EXAMPLES = ['FEE(A, 90)', 'FEE("Z", 90)', 'DURATION(11:00, 08:30)', '2
 startPage(() => {
   const repo = getRepository();
   const interpreter = new Interpreter({
-    getStay: (id) => repo.get(id).at(getClock().time),
+    getStay: (id) => stayOf(repo.get(id)),
     allStays,
     clockMinutes: () => parseTime(getClock().time),
+    demoDate: () => getClock().date,
   });
 
   const form = document.getElementById('console-form');

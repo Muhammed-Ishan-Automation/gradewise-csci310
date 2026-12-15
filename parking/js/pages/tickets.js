@@ -1,9 +1,9 @@
 // tickets.js — Tickets page: search, filter, sort, check out, delete, export and import.
 
-import { getRepository, getClock, allStays, startPage, showMessage, escapeHtml, aed, duration, statusBadge, stateBadge, resetSampleData } from './common.js?v=5';
-import { ZONES } from '../config.js?v=5';
-import { filterAndSort } from '../pricing.js?v=5';
-import { ValidationError } from '../errors.js?v=5';
+import { getRepository, getClock, allStays, stayOf, showClock, clockText, startPage, showMessage, escapeHtml, aed, duration, statusBadge, stateBadge, resetSampleData } from './common.js?v=6';
+import { ZONES } from '../config.js?v=6';
+import { filterAndSort } from '../pricing.js?v=6';
+import { ValidationError } from '../errors.js?v=6';
 
 const MAX_IMPORT_BYTES = 1_000_000;
 
@@ -117,7 +117,7 @@ startPage(() => {
       const time = getClock().time;
       try {
         const ticket = repo.checkOut(out.dataset.checkout, time);
-        const stay = ticket.at(time);
+        const stay = stayOf(ticket);
         showMessage(`Checked out ${ticket.plate} at ${time}. Amount paid: ${aed(stay.totalDue)} (${stay.status}).`, 'success');
       } catch (err) {
         showMessage(err.message, 'error');
@@ -149,15 +149,15 @@ startPage(() => {
   });
 
   document.getElementById('reset-button').addEventListener('click', () => {
-    if (!window.confirm('Replace all tickets with the sample data and set the clock back to 18:00? Your changes will be lost.')) return;
+    if (!window.confirm('Replace all tickets with the sample data and set the demo day and clock back to Thursday 24 December, 18:00? Your changes will be lost.')) return;
     try {
       resetSampleData();
     } catch (err) {
       showMessage(err.message, 'error');
       return;
     }
-    document.getElementById('clock-label').textContent = getClock().time;
-    showMessage(`The sample data has been restored and the clock set to ${getClock().time}.`, 'success');
+    showClock();
+    showMessage(`The sample data has been restored and the demo clock set to ${clockText()}.`, 'success');
     render();
   });
 

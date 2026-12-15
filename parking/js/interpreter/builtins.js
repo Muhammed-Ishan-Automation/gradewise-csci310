@@ -3,11 +3,11 @@
 // arguments it takes, the type of each argument and the function to run.
 // To add a command we add one entry; the evaluator does not change.
 
-import { InterpreterError } from './errors.js?v=5';
-import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES, OVERSTAY_FINE, WRONG_ZONE_FINE, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from '../config.js?v=5';
-import { sum, round2, billableHours, parkingFee, minutesBetween, paidMinutesBetween, minutesOver, occupancy, summarise, permitSaving } from '../pricing.js?v=5';
-import { decide } from '../rules.js?v=5';
-import { formatTime } from '../validation.js?v=5';
+import { InterpreterError } from './errors.js?v=6';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PUBLIC_HOLIDAYS, OVERSTAY_FINE, WRONG_ZONE_FINE, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from '../config.js?v=6';
+import { sum, round2, billableHours, parkingFee, minutesBetween, paidMinutesBetween, minutesOver, occupancy, summarise, permitSaving, isPeak, dayInfo } from '../pricing.js?v=6';
+import { decide } from '../rules.js?v=6';
+import { formatTime, parseDate } from '../validation.js?v=6';
 
 // Argument types:
 //   number   any number
@@ -17,16 +17,17 @@ import { formatTime } from '../validation.js?v=5';
 //   vehicle  vehicle type in quotes: "Car", "SUV", "Motorbike" or "Electric"
 //   boolean  TRUE or FALSE
 //   text     anything in quotes
+//   date     a date in quotes: "2026-12-24" or "24/12/2026"
 const typeOf = (value) =>
   typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'text';
 
-const BASE_TYPE = { number: 'number', minutes: 'number', time: 'number', zone: 'text', vehicle: 'text', boolean: 'boolean', text: 'text' };
+const BASE_TYPE = { number: 'number', minutes: 'number', time: 'number', zone: 'text', vehicle: 'text', boolean: 'boolean', text: 'text', date: 'text' };
 
 function checkArg(command, value, expected, position) {
   const actual = typeOf(value);
   const wanted = BASE_TYPE[expected];
   if (actual !== wanted) {
-    const what = expected === 'zone' ? 'zone in quotes, such as "A"' : expected === 'vehicle' ? 'vehicle type in quotes, such as "Car"' : wanted;
+    const what = expected === 'zone' ? 'zone in quotes, such as "A"' : expected === 'vehicle' ? 'vehicle type in quotes, such as "Car"' : expected === 'date' ? 'date in quotes, such as "2026-12-24"' : wanted;
     throw new InterpreterError(`${command}: argument ${position} must be a ${what}, but got a ${actual}.`);
   }
   if (expected === 'minutes' && (!Number.isInteger(value) || value < 0 || value > 1440)) {
@@ -34,6 +35,9 @@ function checkArg(command, value, expected, position) {
   }
   if (expected === 'time' && (!Number.isInteger(value) || value < 0 || value > 1439)) {
     throw new InterpreterError(`${command}: argument ${position} must be a time of day such as 08:30.`);
+  }
+  if (expected === 'date' && parseDate(value) === null) {
+    throw new InterpreterError(`${command}: "${value}" is not a real date. Write it as "2026-12-24" or "24/12/2026".`);
   }
   if (expected === 'zone' && !ZONE_CODES.includes(value.toUpperCase())) {
     throw new InterpreterError(`${command}: "${value}" is not a zone. Zones are ${ZONE_CODES.map((z) => `"${z}"`).join(', ')}.`);
@@ -94,11 +98,36 @@ export const BUILTINS = Object.freeze({
     run: ([zone]) => ZONES[zoneOf(zone)].rate,
   },
   FEE: {
-    args: { min: 2, max: 3, types: ['zone', 'minutes', 'vehicle'] },
-    usage: 'FEE(zone, minutes, [vehicle])',
-    help: 'Parking fee in AED: charged hours × zone rate × vehicle factor, capped at 60 a day.',
-    example: 'FEE("A", 95, "SUV")',
-    run: ([zone, minutes, vehicle = 'Car']) => parkingFee({ zone: zoneOf(zone), vehicle: vehicleOf(vehicle), minutes }),
+    args: { min: 2, max: 4, types: ['zone', 'minutes', 'vehicle', 'time'] },
+    usage: 'FEE(zone, minutes, [vehicle], [entry time])',
+    help: 'Parking fee in AED on a paid day: charged hours × rate × vehicle factor, capped at 60 a day. With an entry time, hours that start in peak time (08:00 to 10:00, 16:00 to 20:00) cost the peak rate; without one, the normal rate is used.',
+    example: 'FEE("A", 95, "Car", 08:30)',
+    run: ([zone, minutes, vehicle = 'Car', entry]) => {
+      if (entry === undefined) return parkingFee({ zone: zoneOf(zone), vehicle: vehicleOf(vehicle), minutes });
+      // the same as a saved ticket: only the minutes inside paid hours count
+      const paidFrom = Math.max(entry, PAID_FROM);
+      const paidMinutes = paidMinutesBetween(entry, entry + minutes);
+      return parkingFee({ zone: zoneOf(zone), vehicle: vehicleOf(vehicle), minutes, paidMinutes, paidFrom });
+    },
+  },
+  PEAK: {
+    args: { min: 1, max: 1, types: ['time'] },
+    usage: 'PEAK(time)',
+    help: 'True if an hour starting at this time costs the peak rate (08:00 to 10:00 and 16:00 to 20:00, as on Dubai public parking).',
+    example: 'PEAK(16:30)',
+    run: ([time]) => isPeak(time),
+  },
+  DAY: {
+    args: { min: 0, max: 1, types: ['date'] },
+    usage: 'DAY([date])',
+    help: 'The weekday of a date and whether parking is paid or free that day (free on Sundays and public holidays). With no date, the demo day.',
+    example: 'DAY("2027-01-01")',
+    run: ([date], data) => {
+      const day = date === undefined ? data.demoDate() : parseDate(date);
+      const info = dayInfo(day);
+      if (info.freeReason === null) return `${info.weekday}: paid day`;
+      return Object.hasOwn(PUBLIC_HOLIDAYS, day) ? `${info.weekday}: free all day (${PUBLIC_HOLIDAYS[day]})` : `${info.weekday}: free all day`;
+    },
   },
   OVERSTAY: {
     args: { min: 2, max: 2, types: ['zone', 'minutes'] },

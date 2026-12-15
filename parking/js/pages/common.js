@@ -1,9 +1,10 @@
 // common.js — helpers shared by every page.
 
-import { TicketRepository, MemoryStorage, Clock } from '../models.js?v=5';
-import { SAMPLE_TICKETS } from '../seed.js?v=5';
-import { SEEDED_KEY, STORAGE_KEY, DEFAULT_CLOCK } from '../config.js?v=5';
-import { StorageError } from '../errors.js?v=5';
+import { TicketRepository, MemoryStorage, Clock } from '../models.js?v=6';
+import { SAMPLE_TICKETS } from '../seed.js?v=6';
+import { SEEDED_KEY, STORAGE_KEY, DEFAULT_CLOCK, DEFAULT_DATE } from '../config.js?v=6';
+import { dayInfo } from '../pricing.js?v=6';
+import { StorageError } from '../errors.js?v=6';
 
 let repository = null;
 let clock = null;
@@ -21,9 +22,10 @@ function pickStorage() {
   }
 }
 
-// The sample data goes with the default clock time, so set the clock first
-// (the repository refuses a parked vehicle that came in after the clock).
+// The sample data goes with the default day and clock time, so set the clock
+// first (the repository refuses a parked vehicle that came in after the clock).
 function loadSamples() {
+  clock.setDate(DEFAULT_DATE);
   clock.set(DEFAULT_CLOCK);
   repository.replaceAll(SAMPLE_TICKETS);
 }
@@ -57,8 +59,33 @@ export function getClock() {
   return clock;
 }
 
-// Every ticket as a "stay" at the demo clock time (with fee, fines and status).
-export const allStays = () => getRepository().all().map((t) => t.at(getClock().time));
+// One ticket as a "stay" on the demo day at the demo clock time (with fee, fines and status).
+export const stayOf = (ticket) => ticket.at(getClock().time, getClock().date);
+
+export const allStays = () => getRepository().all().map(stayOf);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2026-12-24" -> "Thu 24 Dec"
+export const shortDate = (date) => {
+  const [, month, day] = date.split('-').map(Number);
+  return `${dayInfo(date).weekday.slice(0, 3)} ${day} ${MONTHS[month - 1]}`;
+};
+
+// "2026-12-24" -> "Thursday 24 December 2026"
+export const longDate = (date) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${dayInfo(date).weekday} ${day} ${names[month - 1]} ${year}`;
+};
+
+// What the clock chip at the top of every page shows: "Thu 24 Dec, 18:00".
+export const clockText = () => `${shortDate(getClock().date)}, ${getClock().time}`;
+
+export function showClock() {
+  const label = document.getElementById('clock-label');
+  if (label) label.textContent = clockText();
+}
 
 // Put back the sample tickets and the default clock time.
 export function resetSampleData() {
@@ -124,8 +151,7 @@ export function startPage(init) {
       getRepository();
       const warning = getStorageWarning();
       if (warning) showMessage(warning, 'info', document.getElementById('storage-warning'));
-      const clockLabel = document.getElementById('clock-label');
-      if (clockLabel) clockLabel.textContent = getClock().time;
+      showClock();
       init();
     } catch (err) {
       showMessage(`Something went wrong: ${err.message}`, 'error');

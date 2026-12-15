@@ -1,18 +1,27 @@
 // analyzer.js — Analyzer page: rule-engine decision, the facts behind it, and a what-if price check.
 
-import { getRepository, getClock, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=5';
-import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=5';
-import { chargedHours, chargedMinutes, minutesOver, isCapped } from '../pricing.js?v=5';
-import { decide } from '../rules.js?v=5';
+import { getRepository, getClock, stayOf, longDate, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=6';
+import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=6';
+import { chargedHours, chargedMinutes, minutesOver, isCapped, peakHours } from '../pricing.js?v=6';
+import { parseTime, formatTime } from '../validation.js?v=6';
+import { decide } from '../rules.js?v=6';
 
 function priceLines(stay, decision) {
   const zone = ZONES[stay.zone];
   const hours = chargedHours(stay);
+  const peak = peakHours(stay);
+  const factor = `× ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})`;
+  const hourText = peak === 0
+    ? `${hours} h × ${aed(zone.rate)} ${factor}`
+    : `${peak} peak h × ${aed(zone.peakRate)}${hours > peak ? ` + ${hours - peak} h × ${aed(zone.rate)}` : ''}, ${factor}`;
+  const freeText = stay.freeDay
+    ? `${escapeHtml(stay.freeDay)}: free all day`
+    : stay.minutes <= GRACE_MINUTES ? `Inside the ${GRACE_MINUTES}-minute grace period` : 'Outside paid hours (08:00 to 22:00)';
   const feeLine = stay.permit
     ? '<li><span>Permit holder</span><span>AED 0</span></li>'
     : hours === 0
-      ? `<li><span>${stay.minutes <= GRACE_MINUTES ? `Inside the ${GRACE_MINUTES}-minute grace period` : 'Outside paid hours (08:00 to 22:00)'}</span><span>AED 0</span></li>`
-      : `<li><span>${hours} h × ${aed(zone.rate)} × ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})${isCapped(stay) ? ', capped' : ''}</span><span>${aed(decision.fee)}</span></li>`;
+      ? `<li><span>${freeText}</span><span>AED 0</span></li>`
+      : `<li><span>${hourText}${isCapped(stay) ? ', capped' : ''}</span><span>${aed(decision.fee)}</span></li>`;
   const fineLines = decision.fineList
     .map((f) => `<li><span>${f.fact === 'overstay_fine' ? `Overstay fine (${duration(minutesOver(stay.zone, chargedMinutes(stay)))} over)` : 'Wrong-zone fine'}</span><span>${aed(f.amount)}</span></li>`)
     .join('');
@@ -25,7 +34,7 @@ function renderReport(ticket) {
     report.innerHTML = '';
     return;
   }
-  const stay = ticket.at(getClock().time);
+  const stay = stayOf(ticket);
   const d = stay.decision;
   const zone = ZONES[stay.zone];
 
@@ -33,7 +42,8 @@ function renderReport(ticket) {
     <section class="card">
       <h2>${escapeHtml(stay.plate)} <span class="muted">(${escapeHtml(stay.id)})</span></h2>
       <p class="muted" style="margin-top:-0.5rem">${escapeHtml(stay.vehicle)}${stay.permit ? ' with permit' : ''} · zone ${escapeHtml(stay.zone)} (${escapeHtml(zone.name)}, limit ${duration(zone.maxMinutes)})</p>
-      <p>In at <strong>${escapeHtml(stay.entry)}</strong> · ${stay.parked ? `${stateBadge(true)} at ${escapeHtml(getClock().time)}` : `out at <strong>${escapeHtml(stay.exit)}</strong>`} · stay <strong>${duration(stay.minutes)}</strong>${stay.paidMinutes !== stay.minutes ? ` (${duration(stay.paidMinutes)} in paid hours)` : ''}</p>
+      <p class="muted" style="margin:0">${escapeHtml(longDate(stay.date))}${stay.freeDay ? ` · ${escapeHtml(stay.freeDay)}, parking is free` : ''}</p>
+      <p>In at <strong>${escapeHtml(stay.entry)}</strong> · ${stay.parked ? `${stateBadge(true)} at ${escapeHtml(getClock().time)}` : `out at <strong>${escapeHtml(stay.exit)}</strong>`} · stay <strong>${duration(stay.minutes)}</strong>${!stay.freeDay && stay.paidMinutes !== stay.minutes ? ` (${duration(stay.paidMinutes)} in paid hours)` : ''}</p>
       <ul class="plain-list">${priceLines(stay, d)}</ul>
       <p style="margin-bottom:0.2rem">Decision</p>
       <p class="decision">${statusBadge(d.status)}</p>
@@ -55,12 +65,18 @@ function renderWhatIf() {
   const zone = document.getElementById('wi-zone').value;
   const vehicle = document.getElementById('wi-vehicle').value;
   const minutesText = document.getElementById('wi-minutes').value.trim();
+  const startText = document.getElementById('wi-start').value.trim();
   const minutes = Number(minutesText);
   if (minutesText === '' || !Number.isInteger(minutes) || minutes < 0 || minutes > PAID_UNTIL - PAID_FROM) {
     out.innerHTML = '<p class="message message-error">Enter the minutes in paid hours as a whole number from 0 to 840 (08:00 to 22:00).</p>';
     return;
   }
-  const stay = { zone, vehicle, minutes, permit: document.getElementById('wi-permit').checked, parked: false };
+  const start = startText === '' ? null : parseTime(startText);
+  if (startText !== '' && (start === null || start < PAID_FROM || start + minutes > PAID_UNTIL)) {
+    out.innerHTML = `<p class="message message-error">The start time must be 08:00 or later, and the ${minutes} minutes must end by 22:00${start !== null && start >= PAID_FROM ? ` (from ${formatTime(start)} they would end at ${formatTime(start + minutes)})` : ''}. Or leave it empty to use the normal rate.</p>`;
+    return;
+  }
+  const stay = { zone, vehicle, minutes, paidFrom: start, permit: document.getElementById('wi-permit').checked, parked: false };
   const d = decide(stay);
   out.innerHTML = `<ul class="plain-list">${priceLines(stay, d)}</ul>
     <p>${statusBadge(d.status)} ${escapeHtml(d.advice)}</p>`;
@@ -96,7 +112,11 @@ startPage(() => {
     const copyToWhatIf = (ticket) => {
       document.getElementById('wi-zone').value = ticket.zone;
       document.getElementById('wi-vehicle').value = ticket.vehicle;
+      // the same stay on a paid day, even when the demo day is free
+      const stay = stayOf(ticket);
       document.getElementById('wi-minutes').value = ticket.paidMinutesAt(getClock().time);
+      const paid = ticket.paidMinutesAt(getClock().time);
+      document.getElementById('wi-start').value = paid > 0 ? formatTime(stay.paidFrom) : '';
       document.getElementById('wi-permit').checked = ticket.permit;
       renderWhatIf();
     };

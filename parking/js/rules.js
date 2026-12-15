@@ -8,20 +8,23 @@
 //     wrong_zone(T) :- vip_zone(T), \+ permit_holder(T).
 //     tow_risk(T)   :- long_overstay(T), still_parked(T), \+ permit_holder(T).
 
-import { ZONES, GRACE_MINUTES, TOW_AFTER_MINUTES } from './config.js?v=5';
-import { parkingFee, finesFor, totalFines, round2, chargedMinutes } from './pricing.js?v=5';
+import { ZONES, GRACE_MINUTES, TOW_AFTER_MINUTES } from './config.js?v=6';
+import { parkingFee, finesFor, totalFines, round2, chargedMinutes, peakHours } from './pricing.js?v=6';
 
 // Base facts are read directly from a stay:
-// { zone, vehicle, permit, minutes, parked }.
+// { zone, vehicle, permit, minutes, parked }, and for a saved ticket also
+// paidMinutes, paidFrom and freeDay. A reason can be a function of the stay.
 export const BASE_FACTS = Object.freeze([
   { fact: 'within_grace', test: (s) => s.minutes <= GRACE_MINUTES, because: `Stay is ${GRACE_MINUTES} minutes or less.` },
   { fact: 'permit_holder', test: (s) => s.permit === true, because: 'The vehicle has a parking permit.' },
   { fact: 'electric_vehicle', test: (s) => s.vehicle === 'Electric', because: 'The vehicle is electric.' },
   { fact: 'ev_zone', test: (s) => ZONES[s.zone].evOnly, because: 'Zone EV is for electric vehicles only.' },
   { fact: 'vip_zone', test: (s) => ZONES[s.zone].permitOnly, because: 'Zone VIP is for permit holders only.' },
-  { fact: 'outside_paid_hours', test: (s) => s.minutes > GRACE_MINUTES && chargedMinutes(s) <= GRACE_MINUTES, because: `No more than ${GRACE_MINUTES} minutes of the stay were in paid hours (08:00 to 22:00).` },
+  { fact: 'free_day', test: (s) => Boolean(s.freeDay), because: (s) => `${s.freeDay}: public parking in Dubai is free all day.` },
+  { fact: 'outside_paid_hours', test: (s) => !s.freeDay && s.minutes > GRACE_MINUTES && chargedMinutes(s) <= GRACE_MINUTES, because: `No more than ${GRACE_MINUTES} minutes of the stay were in paid hours (08:00 to 22:00).` },
   { fact: 'overstayed', test: (s) => chargedMinutes(s) > ZONES[s.zone].maxMinutes, because: 'Time in paid hours is longer than the zone\'s time limit.' },
   { fact: 'long_overstay', test: (s) => chargedMinutes(s) > ZONES[s.zone].maxMinutes + TOW_AFTER_MINUTES, because: `Time in paid hours is more than ${TOW_AFTER_MINUTES / 60} hours past the zone's time limit.` },
+  { fact: 'peak_hours', test: (s) => !s.permit && peakHours(s) > 0, because: (s) => `${peakHours(s)} of the charged hours started in peak time (08:00 to 10:00 or 16:00 to 20:00), so they cost the peak rate.` },
   { fact: 'still_parked', test: (s) => s.parked === true, because: 'The vehicle has not left yet.' },
 ]);
 
@@ -33,6 +36,7 @@ export const RULES = Object.freeze([
   { then: 'free_parking', if: ['within_grace'] },
   { then: 'free_parking', if: ['permit_holder'] },
   { then: 'free_parking', if: ['outside_paid_hours'] },
+  { then: 'free_parking', if: ['free_day'] },
   { then: 'wrong_zone', if: ['ev_zone', 'not:electric_vehicle'] },
   { then: 'wrong_zone', if: ['vip_zone', 'not:permit_holder'] },
   { then: 'wrong_zone_fine', if: ['wrong_zone'] },
@@ -46,6 +50,8 @@ export const RULES = Object.freeze([
 export const FACT_LABELS = Object.freeze({
   within_grace: 'Inside the free grace period',
   outside_paid_hours: 'Outside paid hours',
+  free_day: 'Free day',
+  peak_hours: 'Charged at the peak rate',
   permit_holder: 'Permit holder',
   electric_vehicle: 'Electric vehicle',
   ev_zone: 'Parked in the EV charging zone',
@@ -85,7 +91,7 @@ export function infer(stay, rules = RULES, baseFacts = BASE_FACTS) {
   for (const base of baseFacts) {
     if (base.test(stay)) {
       facts.add(base.fact);
-      proof.set(base.fact, base.because);
+      proof.set(base.fact, typeof base.because === 'function' ? base.because(stay) : base.because);
     }
   }
 
@@ -133,9 +139,11 @@ export function decide(stay) {
     status = 'Free';
     advice = facts.has('permit_holder')
       ? 'Permit holder: no parking fee.'
-      : facts.has('within_grace')
-        ? 'Short stay inside the grace period: no parking fee.'
-        : 'Parked outside paid hours (08:00 to 22:00): no parking fee.';
+      : facts.has('free_day')
+        ? `${stay.freeDay}: parking is free all day.`
+        : facts.has('within_grace')
+          ? 'Short stay inside the grace period: no parking fee.'
+          : 'Parked outside paid hours (08:00 to 22:00): no parking fee.';
   } else {
     status = 'Standard fee';
     advice = stay.parked ? 'Normal stay. The fee is paid at the exit.' : 'Normal stay, paid at the exit.';

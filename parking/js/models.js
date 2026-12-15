@@ -5,10 +5,10 @@
 // park's rules (no double parking, no full zones). A Clock object holds the
 // demo time used for vehicles that are still parked.
 
-import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK } from './config.js?v=5';
-import { minutesBetween, paidMinutesBetween } from './pricing.js?v=5';
-import { validateTicket, parseTime, formatTime, normalisePlate } from './validation.js?v=5';
-import { decide } from './rules.js?v=5';
+import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK, DATE_KEY, DEFAULT_DATE, PAID_FROM } from './config.js?v=6';
+import { minutesBetween, paidMinutesBetween, freeDayReason } from './pricing.js?v=6';
+import { validateTicket, parseTime, formatTime, parseDate, normalisePlate } from './validation.js?v=6';
+import { decide } from './rules.js?v=6';
 import {
   ValidationError,
   DuplicateTicketError,
@@ -16,7 +16,7 @@ import {
   ZoneFullError,
   TicketNotFoundError,
   StorageError,
-} from './errors.js?v=5';
+} from './errors.js?v=6';
 
 export class Ticket {
   constructor(data) {
@@ -44,16 +44,26 @@ export class Ticket {
     return minutesBetween(parseTime(this.entry), end);
   }
 
-  // Everything about this stay at a given time, as a plain object:
-  // the data, the length, and the rule engine's decision with the money owed.
   // Minutes of the stay inside paid hours (08:00 to 22:00).
   paidMinutesAt(clock) {
     const end = this.parked ? parseTime(clock) : parseTime(this.exit);
     return paidMinutesBetween(parseTime(this.entry), end);
   }
 
-  at(clock) {
-    const stay = { ...this.toJSON(), parked: this.parked, minutes: this.minutesAt(clock), paidMinutes: this.paidMinutesAt(clock) };
+  // Everything about this stay at a given time on a given day, as a plain
+  // object: the data, the length, and the rule engine's decision with the
+  // money owed. On a free day (a Sunday or a public holiday) no minute is paid.
+  at(clock, date = DEFAULT_DATE) {
+    const freeDay = freeDayReason(date);
+    const stay = {
+      ...this.toJSON(),
+      parked: this.parked,
+      minutes: this.minutesAt(clock),
+      paidMinutes: freeDay ? 0 : this.paidMinutesAt(clock),
+      paidFrom: Math.max(parseTime(this.entry), PAID_FROM), // when the paid part of the stay starts
+      date,
+      freeDay,
+    };
     const decision = decide(stay);
     return {
       ...stay,
@@ -103,7 +113,7 @@ export class MemoryStorage {
   }
 }
 
-// The demo clock: the time of day used for vehicles that are still parked.
+// The demo clock: the day, and the time of day used for vehicles that are still parked.
 // The still-parked ticket that came in last (null when nothing is parked).
 export const latestParked = (tickets) =>
   tickets
@@ -114,9 +124,26 @@ export class Clock {
   #storage;
   #key;
 
-  constructor(storage, key = CLOCK_KEY) {
+  #dateKey;
+
+  constructor(storage, key = CLOCK_KEY, dateKey = DATE_KEY) {
     this.#storage = storage;
     this.#key = key;
+    this.#dateKey = dateKey;
+  }
+
+  // The demo day, as "YYYY-MM-DD". Every ticket is on this day.
+  get date() {
+    return parseDate(this.#storage.getItem(this.#dateKey) ?? '') ?? DEFAULT_DATE;
+  }
+
+  setDate(text) {
+    const date = parseDate(String(text ?? ''));
+    if (date === null) {
+      throw new ValidationError([{ field: 'date', message: 'The date must be a real date such as 2026-12-24 or 24/12/2026.' }]);
+    }
+    this.#storage.setItem(this.#dateKey, date);
+    return date;
   }
 
   get time() {

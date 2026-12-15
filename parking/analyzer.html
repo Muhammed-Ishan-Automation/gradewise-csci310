@@ -6,8 +6,8 @@
   <meta name="description" content="Pick a ticket to see the rule engine's decision, the reasons behind it, and a what-if price check.">
   <title>Analyzer · ParkWise</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f7c80'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=5">
-  <script type="module" src="js/pages/analyzer.js?v=5"></script>
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <script type="module" src="js/pages/analyzer.js?v=6"></script>
 </head>
 <body>
   <header class="site-header">
@@ -22,7 +22,7 @@
         <li><a href="interpreter.html">Interpreter</a></li>
         </ul>
       </nav>
-      <span class="clock-chip" title="Demo clock used for vehicles still parked">Clock <strong id="clock-label">18:00</strong></span>
+      <span class="clock-chip" title="Demo day and clock used for vehicles still parked">Demo <strong id="clock-label">Thu 24 Dec, 18:00</strong></span>
     </div>
   </header>
   <main>
@@ -39,7 +39,7 @@
     <div id="report" class="grid grid-2"></div>
     <section class="card">
       <h2>What-if: price of a stay</h2>
-      <p class="muted">Try any zone, vehicle and time parked in paid hours (08:00 to 22:00) to see the fee, the fines and the rule engine's status.</p>
+      <p class="muted">Try any zone, vehicle and time parked in paid hours (08:00 to 22:00) on a paid day to see the fee, the fines and the rule engine's status. Give the start time to include peak prices.</p>
       <form id="whatif-form" class="form-grid" novalidate>
         <div class="field">
           <label for="wi-zone">Zone</label>
@@ -52,6 +52,10 @@
         <div class="field">
           <label for="wi-minutes">Minutes in paid hours</label>
           <input id="wi-minutes" type="number" inputmode="numeric" min="0" max="840" step="1" value="90">
+        </div>
+        <div class="field">
+          <label for="wi-start">Paid time starts at (optional)</label>
+          <input id="wi-start" inputmode="numeric" placeholder="08:00 or 0800" maxlength="5">
         </div>
         <div class="field">
           <label class="checkbox" for="wi-permit"><input type="checkbox" id="wi-permit"> Campus permit</label>
