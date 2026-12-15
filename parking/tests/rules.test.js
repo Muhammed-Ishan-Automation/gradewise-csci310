@@ -1,7 +1,7 @@
 // Tests for the logic (rule-based) module.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { infer, decide, query, checkRules, RULES } from '../js/rules.js?v=7';
+import { infer, decide, query, checkRules, RULES } from '../js/rules.js?v=8';
 
 const stay = (over) => ({ zone: 'A', vehicle: 'Car', permit: false, minutes: 90, parked: false, ...over });
 

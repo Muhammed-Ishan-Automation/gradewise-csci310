@@ -5,10 +5,10 @@
 // park's rules (no double parking, no full zones). A Clock object holds the
 // demo time used for vehicles that are still parked.
 
-import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK, DATE_KEY, DEFAULT_DATE, PAID_FROM } from './config.js?v=7';
-import { minutesBetween, paidMinutesBetween, freeDayReason } from './pricing.js?v=7';
-import { validateTicket, parseTime, formatTime, parseDate, normalisePlate } from './validation.js?v=7';
-import { decide } from './rules.js?v=7';
+import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK, DATE_KEY, DEFAULT_DATE, PAID_FROM } from './config.js?v=8';
+import { minutesBetween, paidMinutesBetween, freeDayReason } from './pricing.js?v=8';
+import { validateTicket, parseTime, formatTime, parseDate, normalisePlate } from './validation.js?v=8';
+import { decide } from './rules.js?v=8';
 import {
   ValidationError,
   DuplicateTicketError,
@@ -16,7 +16,7 @@ import {
   ZoneFullError,
   TicketNotFoundError,
   StorageError,
-} from './errors.js?v=7';
+} from './errors.js?v=8';
 
 export class Ticket {
   constructor(data) {
