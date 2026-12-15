@@ -79,6 +79,9 @@ It also says nothing about times, so `08:30` would be read as two numbers and a 
 Result: `FEE("A", 95)` → `10`, `FINE("EV", 200, "Car")` → `250`, and `DURATION(11:00, 08:30)` →
 `DURATION: the exit time is before the entry time.`
 
+On 15 December we changed the wrong-zone fine to the RTA amount (AED 1,000, bug B15), so the same `FINE` call now
+gives `1100`.
+
 ## 3c. Problems found in AI-generated code, and how we fixed them
 
 We did not accept the generated code as it was. Our tests and our own typing found these problems. Each one now
