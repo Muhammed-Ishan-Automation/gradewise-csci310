@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {
   billableHours, parkingFee, minutesOver, finesFor, totalFines, occupancy, summarise,
   filterAndSort, pipe, allOf, round2,
-} from '../js/pricing.js?v=4';
-import { Ticket } from '../js/models.js?v=4';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=4';
+} from '../js/pricing.js?v=5';
+import { Ticket } from '../js/models.js?v=5';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
 
 const stays = SAMPLE_TICKETS.map((t) => new Ticket(t).at('18:00'));
 

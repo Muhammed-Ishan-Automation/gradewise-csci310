@@ -4,15 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=4';
-import { validateTicket, normalisePlate } from '../js/validation.js?v=4';
-import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=4';
-import { decide } from '../js/rules.js?v=4';
-import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=4';
-import { BUILTINS } from '../js/interpreter/builtins.js?v=4';
-import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=4';
-import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=4';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=4';
+import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=5';
+import { validateTicket, normalisePlate } from '../js/validation.js?v=5';
+import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=5';
+import { decide } from '../js/rules.js?v=5';
+import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=5';
+import { BUILTINS } from '../js/interpreter/builtins.js?v=5';
+import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=5';
+import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=5';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 
@@ -221,4 +221,10 @@ test('B16: plates follow UAE codes: 1 or 2 letters (Dubai) or a 1 or 2 digit cod
   for (const bad of ['ABC 123', '123456', 'D 123456', 'D', '1-2345']) assert.ok(plateError(bad), bad);
   assert.equal(normalisePlate(' aa123 '), 'AA 123');
   assert.equal(normalisePlate('1  23456'), '1 23456');
+});
+
+test('B17: curly quotes typed on a phone work in ParkScript', () => {
+  const it = new Interpreter();
+  assert.equal(it.run('FEE(\u201CA\u201D, 95, \u201CSUV\u201D)').output, '12.5');
+  assert.equal(it.run('fee(\u201Eev\u201D, 60)').output, '6');
 });

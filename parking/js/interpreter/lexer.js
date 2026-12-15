@@ -9,7 +9,7 @@
 // such as 08:30. Its value is the number of minutes since midnight (510), so
 // times can be subtracted and compared like numbers.
 
-import { InterpreterError } from './errors.js?v=4';
+import { InterpreterError } from './errors.js?v=5';
 
 export const TokenType = Object.freeze({
   NUMBER: 'NUMBER',
@@ -28,7 +28,12 @@ export const TokenType = Object.freeze({
 const isDigit = (ch) => ch >= '0' && ch <= '9';
 const isLetter = (ch) => (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch === '_';
 
-export function tokenize(text) {
+// Phones type curly quotes (“EV”) when the user types a straight one, so treat
+// them as straight double quotes. (Fix for bug B17.)
+export const straightenQuotes = (text) => text.replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"');
+
+export function tokenize(input) {
+  const text = straightenQuotes(input);
   const tokens = [];
   let pos = 0;
 

@@ -2,7 +2,7 @@
 // Each check runs in order and pushes a message onto the `errors` list.
 // The result is a list of every problem, so the form can show them all at once.
 
-import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js?v=4';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js?v=5';
 
 export const TICKET_PATTERN = /^PK\d{4,6}$/;     // e.g. PK1003 (up to PK999999, fix for bug B4)
 // UAE plates: a code and up to 5 digits. Dubai codes are 1 or 2 letters

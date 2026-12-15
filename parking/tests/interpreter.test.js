@@ -1,11 +1,11 @@
 // Tests for the ParkScript interpreter: lexer, parser and evaluator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenize } from '../js/interpreter/lexer.js?v=4';
-import { parse } from '../js/interpreter/parser.js?v=4';
-import { Interpreter, astToText } from '../js/interpreter/interpreter.js?v=4';
-import { Ticket } from '../js/models.js?v=4';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=4';
+import { tokenize } from '../js/interpreter/lexer.js?v=5';
+import { parse } from '../js/interpreter/parser.js?v=5';
+import { Interpreter, astToText } from '../js/interpreter/interpreter.js?v=5';
+import { Ticket } from '../js/models.js?v=5';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=5';
 
 const stays = SAMPLE_TICKETS.map((t) => new Ticket(t).at('18:00'));
 const data = {

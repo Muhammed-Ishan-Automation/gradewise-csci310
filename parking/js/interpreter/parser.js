@@ -25,8 +25,8 @@
 //         Time 11:00
 //     Number 10
 
-import { TokenType } from './lexer.js?v=4';
-import { InterpreterError } from './errors.js?v=4';
+import { TokenType } from './lexer.js?v=5';
+import { InterpreterError } from './errors.js?v=5';
 
 export const KEYWORDS = new Set(['LET', 'TRUE', 'FALSE', 'AND', 'OR', 'NOT']);
 
