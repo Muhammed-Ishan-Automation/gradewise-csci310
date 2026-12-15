@@ -2,9 +2,9 @@
 
 Two kinds of testing:
 
-1. **Automated tests** – `npm test` runs 59 tests with Node's built-in test runner (`node:test`). 14 of them
+1. **Automated tests** – `npm test` runs 60 tests with Node's built-in test runner (`node:test`). 14 of them
    were added on 14 December 2026 for the bugs in section 4, 6 more on 15 December 2026 (B13 to B17 and the
-   new `PERMIT` command), and 7 more the same day for free days and peak prices (section 6).
+   new `PERMIT` command), 7 more the same day for free days and peak prices (section 6), and 1 for clearer parse errors (B18).
 2. **Feature tests** – the interpreter was run with the inputs below through the same `Interpreter.run()` the
    page uses, with the sample tickets at the demo clock 18:00. The pages were checked on the live site
    (section 3).
@@ -35,49 +35,50 @@ ok 16 - B14: only time inside paid hours (08:00 to 22:00) is charged and counted
 ok 17 - B15: the wrong-zone fine is the RTA amount for a reserved or EV space (AED 1,000)
 ok 18 - B16: plates follow UAE codes: 1 or 2 letters (Dubai) or a 1 or 2 digit code
 ok 19 - B17: curly quotes typed on a phone work in ParkScript
-ok 20 - dates: ISO from a phone date picker and day-first UAE dates, real dates only
-ok 21 - free days: Sundays and the public holidays, every other day is paid
-ok 22 - on a free day a stay costs nothing and is never an overstay, but a wrong-zone fine stays
-ok 23 - peak hours: 08:00 to 10:00 and 16:00 to 20:00 cost the peak rate
-ok 24 - the demo clock keeps a day: default Thursday 24 December, rejects a date that does not exist
-ok 25 - the sample data on the demo day, on a Sunday and on New Year's Day
-ok 26 - ParkScript: DAY, PEAK and FEE with an entry time
-ok 27 - the lexer reads times as minutes since midnight
-ok 28 - the parser builds a tree with the right precedence
-ok 29 - parking commands give the documented results
-ok 30 - commands that read the car park data
-ok 31 - variables, logic and comparisons of times
-ok 32 - invalid input gives a clear error and a position
-ok 33 - user input is never run as JavaScript
-ok 34 - PERMIT compares the student semester permit with paying by the hour
-ok 35 - parseTime and formatTime
-ok 36 - validation lists every problem at once
-ok 37 - exit must be after entry
-ok 38 - a Ticket tidies its data and is frozen
-ok 39 - repository gives out ticket numbers and saves to storage
-ok 40 - one vehicle cannot be parked twice, and duplicate numbers are refused
-ok 41 - a full zone refuses new vehicles
-ok 42 - check-out sets the exit time once
-ok 43 - import checks every record first, so a bad file changes nothing
-ok 44 - damaged storage and invalid saved records
-ok 45 - the demo clock keeps a valid time
-ok 46 - the first 15 minutes are free, then every started hour counts
-ok 47 - fee uses zone rate, vehicle factor, permit and the daily cap
-ok 48 - minutes over the limit and fines from facts
-ok 49 - occupancy counts only vehicles still parked
-ok 50 - summary of the sample data at 18:00
-ok 51 - filterAndSort filters by every criterion and does not change its input
-ok 52 - pipe, allOf and round2 helpers
-ok 53 - a normal stay gets the standard fee and no special facts
-ok 54 - grace period and permit both lead to free parking (two rules, one conclusion = OR)
-ok 55 - wrong zone: EV zone needs an electric vehicle, VIP needs a permit
-ok 56 - a permit holder is not fined for an overstay
-ok 57 - tow risk needs a vehicle still parked far past its limit
-ok 58 - every derived fact has a proof line
-ok 59 - negation is only allowed on base facts
-# tests 59
+ok 20 - B18: a parse error names the real mistake, not a missing bracket
+ok 21 - dates: ISO from a phone date picker and day-first UAE dates, real dates only
+ok 22 - free days: Sundays and the public holidays, every other day is paid
+ok 23 - on a free day a stay costs nothing and is never an overstay, but a wrong-zone fine stays
+ok 24 - peak hours: 08:00 to 10:00 and 16:00 to 20:00 cost the peak rate
+ok 25 - the demo clock keeps a day: default Thursday 24 December, rejects a date that does not exist
+ok 26 - the sample data on the demo day, on a Sunday and on New Year's Day
+ok 27 - ParkScript: DAY, PEAK and FEE with an entry time
+ok 28 - the lexer reads times as minutes since midnight
+ok 29 - the parser builds a tree with the right precedence
+ok 30 - parking commands give the documented results
+ok 31 - commands that read the car park data
+ok 32 - variables, logic and comparisons of times
+ok 33 - invalid input gives a clear error and a position
+ok 34 - user input is never run as JavaScript
+ok 35 - PERMIT compares the student semester permit with paying by the hour
+ok 36 - parseTime and formatTime
+ok 37 - validation lists every problem at once
+ok 38 - exit must be after entry
+ok 39 - a Ticket tidies its data and is frozen
+ok 40 - repository gives out ticket numbers and saves to storage
+ok 41 - one vehicle cannot be parked twice, and duplicate numbers are refused
+ok 42 - a full zone refuses new vehicles
+ok 43 - check-out sets the exit time once
+ok 44 - import checks every record first, so a bad file changes nothing
+ok 45 - damaged storage and invalid saved records
+ok 46 - the demo clock keeps a valid time
+ok 47 - the first 15 minutes are free, then every started hour counts
+ok 48 - fee uses zone rate, vehicle factor, permit and the daily cap
+ok 49 - minutes over the limit and fines from facts
+ok 50 - occupancy counts only vehicles still parked
+ok 51 - summary of the sample data at 18:00
+ok 52 - filterAndSort filters by every criterion and does not change its input
+ok 53 - pipe, allOf and round2 helpers
+ok 54 - a normal stay gets the standard fee and no special facts
+ok 55 - grace period and permit both lead to free parking (two rules, one conclusion = OR)
+ok 56 - wrong zone: EV zone needs an electric vehicle, VIP needs a permit
+ok 57 - a permit holder is not fined for an overstay
+ok 58 - tow risk needs a vehicle still parked far past its limit
+ok 59 - every derived fact has a proof line
+ok 60 - negation is only allowed on base facts
+# tests 60
 # suites 0
-# pass 59
+# pass 60
 # fail 0
 # cancelled 0
 # skipped 0
@@ -232,6 +233,7 @@ plate formats. The README lists each source next to the rule it supports.
 | B15 | The wrong-zone fine was AED 150. The RTA fine for using a reserved space without a permit, and the fine for a non-electric car in an EV bay, is AED 1,000. | Car in EV: fine 150. | `WRONG_ZONE_FINE = 1000`. The overstay fine stays AED 100, the RTA amount for staying past the paid time. |
 | B16 | Plates allowed 1–3 letters and no numeric codes. Dubai plates have a code of 1 or 2 letters (A to Z, AA to EE); other emirates use a 1 or 2 digit code. | `ABC 123` was accepted; `1 23456` was refused. | Plate rule: 1–2 letters, or 1–2 digits, then up to 5 digits. `aa123` becomes `AA 123`. |
 | B17 | iPhones type curly quotes (“A”) by default, which the lexer did not accept. | `FEE(“A”, 95)` gave "Unexpected character". | The lexer straightens curly double quotes before reading. The input box also turns off autocorrect. |
+| B18 | Some ParkScript typing mistakes were reported as a different mistake, so the message pointed the user the wrong way. | `FEE("A" 90)` (missing comma) and `FEE("A", stay = 90)` both said `Missing ")" to close FEE(.`; `FEE "A"` said `Unexpected ""A""` with doubled quotes; `+5` said only `Unexpected "+".` | The parser checks what follows each command argument and names the real problem: a missing `,`, `=` used instead of `==`, a trailing `,`, a command written without brackets, a unary `+`, or `LET x == 5`. Text tokens are no longer wrapped in a second pair of quotes. |
 
 Added for university students: a **campus permit** (student semester permit, AED 700 for 15 weeks, priced like
 Parkin's 3-month subscription; or a staff permit). Permit holders park free and may use the VIP zone. The new

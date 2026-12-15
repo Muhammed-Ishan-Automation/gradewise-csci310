@@ -207,8 +207,8 @@ Node.js 20 or newer, inside `parking/`:
 npm test
 ```
 
-59 automated tests cover pricing, the rule engine, the models and validation, the interpreter, the 11 bugs
-fixed after our engineering review, the phone and Dubai-rules fixes (B12 to B17), and free days and peak prices
+60 automated tests cover pricing, the rule engine, the models and validation, the interpreter, the 11 bugs
+fixed after our engineering review, the phone and Dubai-rules fixes (B12 to B17), clearer parse errors (B18), and free days and peak prices
 (`tests/dubai.test.js`). Results and the bug list are in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## 6. Folder layout

@@ -230,3 +230,16 @@ test('B17: curly quotes typed on a phone work in ParkScript', () => {
   assert.equal(it.run('FEE(\u201CA\u201D, 95, \u201CSUV\u201D)').output, '12.5');
   assert.equal(it.run('fee(\u201Eev\u201D, 60)').output, '6');
 });
+
+test('B18: a parse error names the real mistake, not a missing bracket', () => {
+  const error = (text) => new Interpreter().run(text).error;
+  assert.match(error('FEE("A" 90)'), /Expected "," or "\)" after argument 1 of FEE\(\.\.\.\), but found "90"/);
+  assert.match(error('FEE("A", stay = 90)'), /Use == to compare inside FEE/);
+  assert.match(error('stay = 90'), /Use == to compare\. To store a value, write LET/);
+  assert.equal(error('FEE "A"'), 'Unexpected "A" after FEE. If FEE is a command, put its arguments in brackets: FEE(...).');
+  assert.match(error('+5'), /"\+" needs a value on both sides/);
+  assert.match(error('FEE("A", )'), /Remove the extra ","/);
+  assert.match(error('LET x == 5'), /Use a single "=" to store a value/);
+  // a bracket that really is missing still says so
+  assert.match(error('FEE("A", 90'), /Missing "\)" to close FEE\(/);
+});
