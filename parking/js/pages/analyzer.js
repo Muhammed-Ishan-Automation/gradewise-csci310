@@ -1,10 +1,10 @@
 // analyzer.js — Analyzer page: rule-engine decision, the facts behind it, and a what-if price check.
 
-import { getRepository, getClock, stayOf, longDate, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=6';
-import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=6';
-import { chargedHours, chargedMinutes, minutesOver, isCapped, peakHours } from '../pricing.js?v=6';
-import { parseTime, formatTime } from '../validation.js?v=6';
-import { decide } from '../rules.js?v=6';
+import { getRepository, getClock, stayOf, longDate, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=7';
+import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=7';
+import { chargedHours, chargedMinutes, minutesOver, isCapped, peakHours } from '../pricing.js?v=7';
+import { parseTime, formatTime } from '../validation.js?v=7';
+import { decide } from '../rules.js?v=7';
 
 function priceLines(stay, decision) {
   const zone = ZONES[stay.zone];
@@ -13,7 +13,9 @@ function priceLines(stay, decision) {
   const factor = `× ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})`;
   const hourText = peak === 0
     ? `${hours} h × ${aed(zone.rate)} ${factor}`
-    : `${peak} peak h × ${aed(zone.peakRate)}${hours > peak ? ` + ${hours - peak} h × ${aed(zone.rate)}` : ''}, ${factor}`;
+    : hours === peak
+      ? `${peak} peak h × ${aed(zone.peakRate)} ${factor}`
+      : `(${peak} peak h × ${aed(zone.peakRate)} + ${hours - peak} h × ${aed(zone.rate)}) ${factor}`;
   const freeText = stay.freeDay
     ? `${escapeHtml(stay.freeDay)}: free all day`
     : stay.minutes <= GRACE_MINUTES ? `Inside the ${GRACE_MINUTES}-minute grace period` : 'Outside paid hours (08:00 to 22:00)';
@@ -42,7 +44,7 @@ function renderReport(ticket) {
     <section class="card">
       <h2>${escapeHtml(stay.plate)} <span class="muted">(${escapeHtml(stay.id)})</span></h2>
       <p class="muted" style="margin-top:-0.5rem">${escapeHtml(stay.vehicle)}${stay.permit ? ' with permit' : ''} · zone ${escapeHtml(stay.zone)} (${escapeHtml(zone.name)}, limit ${duration(zone.maxMinutes)})</p>
-      <p class="muted" style="margin:0">${escapeHtml(longDate(stay.date))}${stay.freeDay ? ` · ${escapeHtml(stay.freeDay)}, parking is free` : ''}</p>
+      <p class="muted" style="margin:0">${escapeHtml(longDate(stay.date))}${stay.freeDay ? ' · parking is free all day' : ''}</p>
       <p>In at <strong>${escapeHtml(stay.entry)}</strong> · ${stay.parked ? `${stateBadge(true)} at ${escapeHtml(getClock().time)}` : `out at <strong>${escapeHtml(stay.exit)}</strong>`} · stay <strong>${duration(stay.minutes)}</strong>${!stay.freeDay && stay.paidMinutes !== stay.minutes ? ` (${duration(stay.paidMinutes)} in paid hours)` : ''}</p>
       <ul class="plain-list">${priceLines(stay, d)}</ul>
       <p style="margin-bottom:0.2rem">Decision</p>

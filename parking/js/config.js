@@ -13,9 +13,6 @@ export const DEFAULT_CLOCK = '18:00'; // the demo clock used for vehicles still 
 export const PAID_FROM = 8 * 60;      // 08:00, in minutes since midnight
 export const PAID_UNTIL = 22 * 60;    // 22:00
 
-// The campus permit: a semester permit for students, or a staff permit.
-// Permit holders park free and may use the reserved zone. A semester runs
-// 15 weeks; the price matches Parkin's 3-month plots subscription in Dubai.
 // Peak hours, as on Dubai's public parking since 4 April 2025: 08:00 to 10:00
 // and 16:00 to 20:00. An hour that starts in peak time is charged at the
 // zone's peak rate. There is no peak pricing on free days.
@@ -36,6 +33,9 @@ export const PUBLIC_HOLIDAYS = Object.freeze({
 });
 export const DEFAULT_DATE = '2026-12-24'; // the demo day: Thursday 24 December 2026
 
+// The campus permit: a semester permit for students, or a staff permit.
+// Permit holders park free and may use the reserved zone. A semester runs
+// 15 weeks; the price matches Parkin's 3-month plots subscription in Dubai.
 export const SEMESTER_PERMIT_PRICE = 700; // AED
 export const SEMESTER_WEEKS = 15;
 

@@ -1,9 +1,9 @@
 // dashboard.js — Dashboard page: totals, spaces per zone, tickets needing attention, demo clock.
 
-import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage, showClock, clockText, longDate } from './common.js?v=6';
-import { ZONES, VEHICLES } from '../config.js?v=6';
-import { summarise, occupancy, statusCounts, freeDayReason } from '../pricing.js?v=6';
-import { ValidationError } from '../errors.js?v=6';
+import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage, showClock, clockText, longDate } from './common.js?v=7';
+import { ZONES, VEHICLES } from '../config.js?v=7';
+import { summarise, occupancy, statusCounts, freeDayReason } from '../pricing.js?v=7';
+import { ValidationError } from '../errors.js?v=7';
 
 function statCard(label, value, sub = '') {
   return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
@@ -15,7 +15,7 @@ function dayNote() {
   const date = getClock().date;
   const free = freeDayReason(date);
   document.getElementById('day-note').innerHTML = free
-    ? `<span class="badge badge-excellent">Free day</span> ${escapeHtml(longDate(date))}: ${escapeHtml(free)}, so parking is free all day. Fines still apply.`
+    ? `<span class="badge badge-excellent">Free day</span> ${escapeHtml(longDate(date))}: ${free === 'Sunday' ? 'parking is free all day on Sundays' : `${escapeHtml(free)}, so parking is free all day`}. Fines still apply.`
     : `<span class="badge badge-pass">Paid day</span> ${escapeHtml(longDate(date))}: peak prices 08:00 to 10:00 and 16:00 to 20:00.`;
 }
 

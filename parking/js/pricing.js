@@ -3,7 +3,7 @@
 // value. Nothing is changed in place, and there are no counter loops;
 // map, filter and reduce do the iteration.
 
-import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE, PAID_FROM, PAID_UNTIL, PEAK_PERIODS, FREE_WEEKDAY, PUBLIC_HOLIDAYS, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from './config.js?v=6';
+import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE, PAID_FROM, PAID_UNTIL, PEAK_PERIODS, FREE_WEEKDAY, PUBLIC_HOLIDAYS, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from './config.js?v=7';
 
 // ---- small building blocks -------------------------------------------------
 

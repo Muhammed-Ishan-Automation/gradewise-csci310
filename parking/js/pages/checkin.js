@@ -1,11 +1,11 @@
 // checkin.js — Check In / Edit Ticket page (form, validation and saving).
 
-import { getRepository, getClock, stayOf, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge } from './common.js?v=6';
-import { ZONES, VEHICLE_TYPES, PAID_FROM } from '../config.js?v=6';
-import { validateTicket, parseTime } from '../validation.js?v=6';
-import { minutesBetween, paidMinutesBetween, freeDayReason } from '../pricing.js?v=6';
-import { decide } from '../rules.js?v=6';
-import { ValidationError, DuplicateTicketError, AlreadyParkedError, ZoneFullError, TicketNotFoundError } from '../errors.js?v=6';
+import { getRepository, getClock, stayOf, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge } from './common.js?v=7';
+import { ZONES, VEHICLE_TYPES, PAID_FROM } from '../config.js?v=7';
+import { validateTicket, parseTime } from '../validation.js?v=7';
+import { minutesBetween, paidMinutesBetween, freeDayReason } from '../pricing.js?v=7';
+import { decide } from '../rules.js?v=7';
+import { ValidationError, DuplicateTicketError, AlreadyParkedError, ZoneFullError, TicketNotFoundError } from '../errors.js?v=7';
 
 const FIELDS = ['id', 'plate', 'vehicle', 'zone', 'entry', 'exit', 'permit'];
 

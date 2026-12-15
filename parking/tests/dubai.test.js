@@ -2,14 +2,14 @@
 // free Sundays, free public holidays, peak hours and the demo day.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ticket, TicketRepository, MemoryStorage, Clock } from '../js/models.js?v=6';
-import { parseDate } from '../js/validation.js?v=6';
-import { isPeak, rateAt, peakHours, parkingFee, weekdayOf, freeDayReason, summarise } from '../js/pricing.js?v=6';
-import { decide } from '../js/rules.js?v=6';
-import { Interpreter } from '../js/interpreter/interpreter.js?v=6';
-import { DEFAULT_DATE, STORAGE_KEY } from '../js/config.js?v=6';
-import { ValidationError } from '../js/errors.js?v=6';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=6';
+import { Ticket, TicketRepository, MemoryStorage, Clock } from '../js/models.js?v=7';
+import { parseDate } from '../js/validation.js?v=7';
+import { isPeak, rateAt, peakHours, parkingFee, weekdayOf, freeDayReason, summarise } from '../js/pricing.js?v=7';
+import { decide } from '../js/rules.js?v=7';
+import { Interpreter } from '../js/interpreter/interpreter.js?v=7';
+import { DEFAULT_DATE, STORAGE_KEY } from '../js/config.js?v=7';
+import { ValidationError } from '../js/errors.js?v=7';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=7';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 const sampleAt = (date) => SAMPLE_TICKETS.map((t) => new Ticket(t).at('18:00', date));

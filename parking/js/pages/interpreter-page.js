@@ -1,9 +1,9 @@
 // interpreter-page.js — connects the ParkScript interpreter to the page.
 
-import { getRepository, getClock, allStays, stayOf, startPage, escapeHtml } from './common.js?v=6';
-import { parseTime } from '../validation.js?v=6';
-import { Interpreter, astToText, formatValue } from '../interpreter/interpreter.js?v=6';
-import { BUILTINS } from '../interpreter/builtins.js?v=6';
+import { getRepository, getClock, allStays, stayOf, startPage, escapeHtml } from './common.js?v=7';
+import { parseTime } from '../validation.js?v=7';
+import { Interpreter, astToText, formatValue } from '../interpreter/interpreter.js?v=7';
+import { BUILTINS } from '../interpreter/builtins.js?v=7';
 
 const EXAMPLES = [
   'FEE("A", 95)',
