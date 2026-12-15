@@ -16,16 +16,26 @@ export const FIELD_LABELS = Object.freeze({
   exit: 'Exit time',
 });
 
-// Read a 24-hour time such as "08:30" and return minutes since midnight
-// (510), or null if the text is not a valid time. Written step by step on
-// purpose: split, check each part, then combine.
+// Read a 24-hour time and return minutes since midnight, or null if the text
+// is not a valid time. Accepted forms: "08:30" or "8:30", "08.30" (a dot works
+// like a colon), and "0830" or "830" with no separator at all. The last two
+// exist because a phone's number pad has no ":" key (fix for bug B12).
+// Written step by step on purpose: split, check each part, then combine.
 export function parseTime(text) {
   if (typeof text !== 'string') return null;
   const trimmed = text.trim();
-  const colon = trimmed.indexOf(':');
-  if (colon < 1 || colon > 2 || trimmed.length !== colon + 3) return null;
-  const hoursText = trimmed.slice(0, colon);
-  const minutesText = trimmed.slice(colon + 1);
+  let hoursText;
+  let minutesText;
+  const separator = Math.max(trimmed.indexOf(':'), trimmed.indexOf('.'));
+  if (separator !== -1) {
+    if (separator < 1 || separator > 2 || trimmed.length !== separator + 3) return null;
+    hoursText = trimmed.slice(0, separator);
+    minutesText = trimmed.slice(separator + 1);
+  } else {
+    if (trimmed.length < 3 || trimmed.length > 4) return null;
+    hoursText = trimmed.slice(0, -2);   // "1830" -> "18", "930" -> "9"
+    minutesText = trimmed.slice(-2);    // the last two digits are the minutes
+  }
   for (const ch of hoursText + minutesText) {
     if (ch < '0' || ch > '9') return null;
   }
@@ -84,14 +94,14 @@ export function validateTicket(input, { requireId = true } = {}) {
 
   const entry = parseTime(input.entry);
   if (entry === null) {
-    errors.push({ field: 'entry', message: 'Entry time must be a 24-hour time such as 08:30.' });
+    errors.push({ field: 'entry', message: 'Entry time must be a 24-hour time such as 08:30 (or 0830).' });
   }
 
   const exitText = String(input.exit ?? '').trim();
   if (exitText !== '') {
     const exit = parseTime(exitText);
     if (exit === null) {
-      errors.push({ field: 'exit', message: 'Exit time must be a 24-hour time such as 17:45, or empty if the vehicle is still parked.' });
+      errors.push({ field: 'exit', message: 'Exit time must be a 24-hour time such as 17:45 (or 1745), or empty if the vehicle is still parked.' });
     } else if (entry !== null && exit <= entry) {
       errors.push({ field: 'exit', message: 'Exit time must be later than the entry time (stays must start and end on the same day).' });
     }

@@ -123,7 +123,7 @@ export class Clock {
   set(time, tickets = []) {
     const minutes = parseTime(String(time ?? ''));
     if (minutes === null) {
-      throw new ValidationError([{ field: 'clock', message: 'The clock must be a 24-hour time such as 18:00.' }]);
+      throw new ValidationError([{ field: 'clock', message: 'The clock must be a 24-hour time such as 18:00 (or 1800).' }]);
     }
     const blocker = latestParked(tickets);
     if (blocker && parseTime(blocker.entry) > minutes) {

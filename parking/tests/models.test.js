@@ -12,7 +12,13 @@ test('parseTime and formatTime', () => {
   assert.equal(parseTime('08:30'), 510);
   assert.equal(parseTime('8:30'), 510);
   assert.equal(parseTime('23:59'), 1439);
-  for (const bad of ['24:00', '12:60', '8:5', '0830', 'ab:cd', '', ' :30', '123:00']) assert.equal(parseTime(bad), null, bad);
+  for (const bad of ['24:00', '12:60', '8:5', 'ab:cd', '', ' :30', '123:00']) assert.equal(parseTime(bad), null, bad);
+  // B12: a phone number pad has no ":" key, so digits alone and a dot also work.
+  assert.equal(parseTime('1830'), 1110);
+  assert.equal(parseTime('0830'), 510);
+  assert.equal(parseTime('930'), 570);
+  assert.equal(parseTime('18.30'), 1110);
+  for (const bad of ['1280', '2400', '960', '18', '18300', '18.3', '18:30:00']) assert.equal(parseTime(bad), null, bad);
   assert.equal(formatTime(510), '08:30');
 });
 
@@ -30,6 +36,7 @@ test('a Ticket tidies its data and is frozen', () => {
   const t = new Ticket(good);
   assert.equal(t.plate, 'D 48213');
   assert.equal(new Ticket({ ...good, plate: 'd48213' }).plate, 'D 48213');
+  assert.equal(new Ticket({ ...good, entry: '0915' }).entry, '09:15'); // B12: stored as HH:MM
   assert.equal(t.entry, '08:05');
   assert.equal(t.parked, true);
   assert.equal(t.minutesAt('10:05'), 120);
@@ -95,5 +102,8 @@ test('the demo clock keeps a valid time', () => {
   assert.equal(clock.time, '18:00');
   assert.equal(clock.set('9:15'), '09:15');
   assert.equal(clock.time, '09:15');
-  assert.throws(() => clock.set('9.15'), ValidationError);
+  assert.equal(clock.set('9.15'), '09:15'); // a dot works like a colon (B12)
+  assert.throws(() => clock.set('9.5'), ValidationError);
+  assert.equal(clock.set('1830'), '18:30'); // typed on a phone number pad (B12)
+  assert.throws(() => clock.set('1280'), ValidationError);
 });
