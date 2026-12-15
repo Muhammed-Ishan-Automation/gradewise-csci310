@@ -3,7 +3,7 @@
 import { getRepository, getClock, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge } from './common.js?v=3';
 import { ZONES, VEHICLE_TYPES } from '../config.js?v=3';
 import { validateTicket, parseTime } from '../validation.js?v=3';
-import { minutesBetween } from '../pricing.js?v=3';
+import { minutesBetween, paidMinutesBetween } from '../pricing.js?v=3';
 import { decide } from '../rules.js?v=3';
 import { ValidationError, DuplicateTicketError, AlreadyParkedError, ZoneFullError, TicketNotFoundError } from '../errors.js?v=3';
 
@@ -64,7 +64,7 @@ function updatePreview(form) {
     preview.textContent = 'Price: enter the zone, vehicle and a valid entry time to see it.';
     return;
   }
-  const stay = { zone: data.zone, vehicle: data.vehicle, permit: data.permit, minutes: minutesBetween(entry, exit), parked: exitText === '' };
+  const stay = { zone: data.zone, vehicle: data.vehicle, permit: data.permit, minutes: minutesBetween(entry, exit), paidMinutes: paidMinutesBetween(entry, exit), parked: exitText === '' };
   const d = decide(stay);
   const upTo = exitText === '' ? ` so far (clock ${getClock().time})` : '';
   preview.innerHTML = `Stay ${duration(stay.minutes)}${escapeHtml(upTo)}: fee ${aed(d.fee)} + fines ${aed(d.fines)} = <strong>${aed(d.totalDue)}</strong> ${statusBadge(d.status)}`;

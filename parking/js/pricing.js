@@ -3,7 +3,7 @@
 // value. Nothing is changed in place, and there are no counter loops;
 // map, filter and reduce do the iteration.
 
-import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE } from './config.js?v=3';
+import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE, PAID_FROM, PAID_UNTIL, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from './config.js?v=3';
 
 // ---- small building blocks -------------------------------------------------
 
@@ -26,18 +26,39 @@ export const allOf = (...predicates) => (item) => predicates.every((p) => p(item
 // Minutes between two times of the same day (both in minutes since midnight).
 export const minutesBetween = (entry, exit) => Math.max(0, exit - entry);
 
+// The part of a stay that falls inside paid hours (08:00 to 22:00).
+export const paidMinutesBetween = (entry, exit) =>
+  Math.max(0, Math.min(exit, PAID_UNTIL) - Math.max(entry, PAID_FROM));
+
+// Minutes that are charged and checked against the time limit. A stay made
+// only from a length (no entry time) counts every minute as paid.
+export const chargedMinutes = (stay) => stay.paidMinutes ?? stay.minutes;
+
 // The first 15 minutes are free; after that every started hour is charged.
 export const billableHours = (minutes) => (minutes <= GRACE_MINUTES ? 0 : Math.ceil(minutes / 60));
 
 // Fee = billable hours × zone rate × vehicle factor, never more than the daily cap.
 // Permit holders park free.
-export const parkingFee = ({ zone, vehicle = 'Car', minutes, permit = false }) =>
-  permit ? 0 : Math.min(DAILY_CAP, round2(billableHours(minutes) * ZONES[zone].rate * VEHICLES[vehicle]));
+// Hours charged for a stay: the grace period and the hour rule are applied to
+// the minutes inside paid hours.
+export const chargedHours = (stay) => billableHours(chargedMinutes(stay));
+
+export const parkingFee = (stay) =>
+  stay.permit ? 0 : Math.min(DAILY_CAP, round2(chargedHours(stay) * ZONES[stay.zone].rate * VEHICLES[stay.vehicle ?? 'Car']));
 
 // True when the daily cap made the fee lower than hours × rate × factor.
 // (Fix for bug B7: the Analyzer said "capped" for any fee of exactly AED 60.)
-export const isCapped = ({ zone, vehicle = 'Car', minutes, permit = false }) =>
-  !permit && round2(billableHours(minutes) * ZONES[zone].rate * VEHICLES[vehicle]) > DAILY_CAP;
+export const isCapped = (stay) =>
+  !stay.permit && round2(chargedHours(stay) * ZONES[stay.zone].rate * VEHICLES[stay.vehicle ?? 'Car']) > DAILY_CAP;
+
+// What a student or staff member pays in a semester without a permit, and how
+// much the semester permit saves (a negative saving means paying by the hour is cheaper).
+// Each day is charged like one stay, so the AED 60 daily cap still applies.
+export const semesterCost = (hoursPerDay, daysPerWeek, zone = 'B', vehicle = 'Car') =>
+  round2(parkingFee({ zone, vehicle, minutes: hoursPerDay * 60 }) * daysPerWeek * SEMESTER_WEEKS);
+
+export const permitSaving = (hoursPerDay, daysPerWeek, zone = 'B', vehicle = 'Car') =>
+  round2(semesterCost(hoursPerDay, daysPerWeek, zone, vehicle) - SEMESTER_PERMIT_PRICE);
 
 // How many minutes past the zone's time limit (0 if within it).
 export const minutesOver = (zone, minutes) => Math.max(0, minutes - ZONES[zone].maxMinutes);

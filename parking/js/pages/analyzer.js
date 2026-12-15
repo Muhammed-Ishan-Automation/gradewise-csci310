@@ -1,20 +1,20 @@
 // analyzer.js — Analyzer page: rule-engine decision, the facts behind it, and a what-if price check.
 
 import { getRepository, getClock, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=3';
-import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES } from '../config.js?v=3';
-import { billableHours, minutesOver, isCapped } from '../pricing.js?v=3';
+import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=3';
+import { chargedHours, chargedMinutes, minutesOver, isCapped } from '../pricing.js?v=3';
 import { decide } from '../rules.js?v=3';
 
 function priceLines(stay, decision) {
   const zone = ZONES[stay.zone];
-  const hours = billableHours(stay.minutes);
+  const hours = chargedHours(stay);
   const feeLine = stay.permit
     ? '<li><span>Permit holder</span><span>AED 0</span></li>'
     : hours === 0
-      ? `<li><span>Inside the ${GRACE_MINUTES}-minute grace period</span><span>AED 0</span></li>`
+      ? `<li><span>${stay.minutes <= GRACE_MINUTES ? `Inside the ${GRACE_MINUTES}-minute grace period` : 'Outside paid hours (08:00 to 22:00)'}</span><span>AED 0</span></li>`
       : `<li><span>${hours} h × ${aed(zone.rate)} × ${VEHICLES[stay.vehicle]} (${escapeHtml(stay.vehicle)})${isCapped(stay) ? ', capped' : ''}</span><span>${aed(decision.fee)}</span></li>`;
   const fineLines = decision.fineList
-    .map((f) => `<li><span>${f.fact === 'overstay_fine' ? `Overstay fine (${duration(minutesOver(stay.zone, stay.minutes))} over)` : 'Wrong-zone fine'}</span><span>${aed(f.amount)}</span></li>`)
+    .map((f) => `<li><span>${f.fact === 'overstay_fine' ? `Overstay fine (${duration(minutesOver(stay.zone, chargedMinutes(stay)))} over)` : 'Wrong-zone fine'}</span><span>${aed(f.amount)}</span></li>`)
     .join('');
   return `${feeLine}${fineLines}<li><strong>${stay.parked ? 'Owed so far' : 'Total paid'}</strong><strong>${aed(decision.totalDue)}</strong></li>`;
 }
@@ -33,7 +33,7 @@ function renderReport(ticket) {
     <section class="card">
       <h2>${escapeHtml(stay.plate)} <span class="muted">(${escapeHtml(stay.id)})</span></h2>
       <p class="muted" style="margin-top:-0.5rem">${escapeHtml(stay.vehicle)}${stay.permit ? ' with permit' : ''} · zone ${escapeHtml(stay.zone)} (${escapeHtml(zone.name)}, limit ${duration(zone.maxMinutes)})</p>
-      <p>In at <strong>${escapeHtml(stay.entry)}</strong> · ${stay.parked ? `${stateBadge(true)} at ${escapeHtml(getClock().time)}` : `out at <strong>${escapeHtml(stay.exit)}</strong>`} · stay <strong>${duration(stay.minutes)}</strong></p>
+      <p>In at <strong>${escapeHtml(stay.entry)}</strong> · ${stay.parked ? `${stateBadge(true)} at ${escapeHtml(getClock().time)}` : `out at <strong>${escapeHtml(stay.exit)}</strong>`} · stay <strong>${duration(stay.minutes)}</strong>${stay.paidMinutes !== stay.minutes ? ` (${duration(stay.paidMinutes)} in paid hours)` : ''}</p>
       <ul class="plain-list">${priceLines(stay, d)}</ul>
       <p style="margin-bottom:0.2rem">Decision</p>
       <p class="decision">${statusBadge(d.status)}</p>
@@ -56,8 +56,8 @@ function renderWhatIf() {
   const vehicle = document.getElementById('wi-vehicle').value;
   const minutesText = document.getElementById('wi-minutes').value.trim();
   const minutes = Number(minutesText);
-  if (minutesText === '' || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
-    out.innerHTML = '<p class="message message-error">Enter the stay as whole minutes from 0 to 1440 (one day).</p>';
+  if (minutesText === '' || !Number.isInteger(minutes) || minutes < 0 || minutes > PAID_UNTIL - PAID_FROM) {
+    out.innerHTML = '<p class="message message-error">Enter the minutes in paid hours as a whole number from 0 to 840 (08:00 to 22:00).</p>';
     return;
   }
   const stay = { zone, vehicle, minutes, permit: document.getElementById('wi-permit').checked, parked: false };
@@ -96,7 +96,7 @@ startPage(() => {
     const copyToWhatIf = (ticket) => {
       document.getElementById('wi-zone').value = ticket.zone;
       document.getElementById('wi-vehicle').value = ticket.vehicle;
-      document.getElementById('wi-minutes').value = ticket.minutesAt(getClock().time);
+      document.getElementById('wi-minutes').value = ticket.paidMinutesAt(getClock().time);
       document.getElementById('wi-permit').checked = ticket.permit;
       renderWhatIf();
     };

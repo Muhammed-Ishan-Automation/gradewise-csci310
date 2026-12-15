@@ -4,9 +4,20 @@
 export const GRACE_MINUTES = 15;      // stays up to this long are free
 export const DAILY_CAP = 60;          // most a parking fee can be for one stay (AED)
 export const OVERSTAY_FINE = 100;     // fine for staying past the zone's time limit (AED)
-export const WRONG_ZONE_FINE = 150;   // fine for parking in a zone the vehicle may not use (AED)
+export const WRONG_ZONE_FINE = 1000;  // fine for parking in a zone the vehicle may not use (AED)
 export const TOW_AFTER_MINUTES = 120; // a parked vehicle this far past its limit may be towed
 export const DEFAULT_CLOCK = '18:00'; // the demo clock used for vehicles still parked
+
+// Paid hours, as on Dubai's public parking: 8 AM to 10 PM. Time before 08:00
+// or after 22:00 is free and does not count toward a zone's time limit.
+export const PAID_FROM = 8 * 60;      // 08:00, in minutes since midnight
+export const PAID_UNTIL = 22 * 60;    // 22:00
+
+// The campus permit: a semester permit for students, or a staff permit.
+// Permit holders park free and may use the reserved zone. A semester runs
+// 15 weeks; the price matches Parkin's 3-month plots subscription in Dubai.
+export const SEMESTER_PERMIT_PRICE = 700; // AED
+export const SEMESTER_WEEKS = 15;
 
 // Each zone has a number of spaces, an hourly rate, a time limit and who may use it.
 export const ZONES = Object.freeze({

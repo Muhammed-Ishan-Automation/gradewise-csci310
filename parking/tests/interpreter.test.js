@@ -54,7 +54,7 @@ test('parking commands give the documented results', () => {
   assert.equal(out('RATE("VIP")'), '10');
   assert.equal(out('DURATION(08:30, 11:05)'), '155');
   assert.equal(out('OVERSTAY("A", 300)'), '60');
-  assert.equal(out('FINE("EV", 200, "Car")'), '250');
+  assert.equal(out('FINE("EV", 200, "Car")'), '1100');
   assert.equal(out('FINE("A", 300, "Car", TRUE)'), '0');
   assert.equal(out('ALLOWED("VIP", "Car", TRUE)'), 'True');
   assert.equal(out('ALLOWED("EV", "Car")'), 'False');
@@ -62,9 +62,9 @@ test('parking commands give the documented results', () => {
 
 test('commands that read the car park data', () => {
   assert.equal(out('STATUS("PK1003")'), 'Tow risk');
-  assert.equal(out('DUE("PK1006")'), '162');
+  assert.equal(out('DUE("PK1006")'), '1012');
   assert.equal(out('SPACES("EV")'), '7');
-  assert.equal(out('REVENUE()'), '520.5');
+  assert.equal(out('REVENUE()'), '1366.75');
   assert.equal(out('TIME(CLOCK() - 90)'), '16:30');
 });
 
@@ -99,4 +99,16 @@ test('invalid input gives a clear error and a position', () => {
 test('user input is never run as JavaScript', () => {
   assert.match(err('alert(1)').error, /Unknown command "ALERT"/);
   assert.match(err('FEE("A", 90); 1').error, /Unexpected character ";"/);
+});
+
+test('PERMIT compares the student semester permit with paying by the hour', () => {
+  // zone B, 6 hours a day, 4 days a week: 6 h × AED 3 × 4 × 15 weeks = 1080, minus the AED 700 permit
+  assert.equal(out('PERMIT(6, 4, "B")'), '380');
+  // zone A, 2 hours a day, 2 days a week: 2 h × AED 5 × 2 × 15 = 300, so the permit costs 400 more
+  assert.equal(out('PERMIT(2, 2, "A")'), '-400');
+  // the daily cap still applies: 14 h in zone A is AED 60 a day, not 70
+  assert.equal(out('PERMIT(14, 5, "A")'), '3800');
+  assert.match(err('PERMIT(6, 4, "EV")').error, /zone "A" or "B"/);
+  assert.match(err('PERMIT(20, 4)').error, /at most 14/);
+  assert.match(err('PERMIT(6, 7)').error, /from 1 to 6/);
 });

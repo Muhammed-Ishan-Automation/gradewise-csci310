@@ -1,14 +1,16 @@
-// Tests for the bugs found in the engineering review on 14 December 2026.
-// Each test is named after the bug number in docs/TESTING.md (B1 to B11) and
-// failed before its fix.
+// Tests for the bugs found in the engineering review on 14 December 2026
+// (B1 to B11) and in the phone and Dubai-rules review on 15 December (B13 on).
+// Each test is named after the bug number in docs/TESTING.md and failed before its fix.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=3';
-import { validateTicket } from '../js/validation.js?v=3';
-import { isCapped, parkingFee } from '../js/pricing.js?v=3';
+import { validateTicket, normalisePlate } from '../js/validation.js?v=3';
+import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=3';
 import { decide } from '../js/rules.js?v=3';
 import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=3';
-import { STORAGE_KEY, CLOCK_KEY } from '../js/config.js?v=3';
+import { BUILTINS } from '../js/interpreter/builtins.js?v=3';
+import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=3';
 import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=3';
 import { SAMPLE_TICKETS } from '../js/seed.js?v=3';
 
@@ -165,4 +167,58 @@ test('the sample data is consistent with the default clock', () => {
   const { repo } = setup('18:00');
   repo.replaceAll(SAMPLE_TICKETS); // would throw if a parked sample came in after 18:00
   for (const t of repo.all()) assert.ok(new Ticket(t).minutesAt('18:00') >= 0);
+});
+
+test('B13: every page and module asks for the same version, so phones do not mix old and new code', () => {
+  const root = new URL('../', import.meta.url);
+  const files = [
+    ...readdirSync(root).filter((f) => f.endsWith('.html')),
+    ...['js', 'js/pages', 'js/interpreter'].flatMap((dir) => readdirSync(new URL(`${dir}/`, root)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`)),
+  ];
+  const versions = new Set();
+  for (const file of files) {
+    const text = readFileSync(new URL(file, root), 'utf8');
+    for (const [, target, version] of text.matchAll(/(?:from '|src="|href=")(\.{0,2}\/?[\w./-]+\.(?:js|css))(\?v=\d+)?['"]/g)) {
+      assert.ok(version, `${file} loads ${target} without a version`);
+      versions.add(version);
+    }
+  }
+  assert.equal(versions.size, 1, `more than one version in use: ${[...versions].join(', ')}`);
+});
+
+test('B14: only time inside paid hours (08:00 to 22:00) is charged and counted', () => {
+  // PK1002, an SUV in zone B from 07:30 to 16:45: the 30 minutes before 08:00 are free
+  const early = new Ticket(SAMPLE_TICKETS[1]).at('18:00');
+  assert.equal(early.minutes, 555);
+  assert.equal(early.paidMinutes, 525);
+  assert.equal(early.fee, 33.75); // 9 h × AED 3 × 1.25, not 10 h
+  // a stay only at night is free and is not an overstay
+  const night = new Ticket(car('PK2001', 'D 101', { entry: '22:10', exit: '23:55' })).at('18:00');
+  assert.equal(night.fee, 0);
+  assert.equal(night.status, 'Free');
+  assert.match(night.decision.advice, /outside paid hours/);
+  // 18:00 to 23:59 in zone A has 4 paid hours: at the limit, so no overstay fine
+  const evening = new Ticket(car('PK2002', 'D 102', { entry: '18:00', exit: '23:59' })).at('18:00');
+  assert.equal(evening.fines, 0);
+  assert.equal(evening.fee, 20);
+  // 07:50 to 08:10 has 10 paid minutes, inside the grace period
+  assert.equal(paidMinutesBetween(470, 490), 10);
+  assert.equal(new Ticket(car('PK2003', 'D 103', { entry: '07:50', exit: '08:10' })).at('18:00').fee, 0);
+  // the ParkScript command gives the same paid minutes
+  assert.equal(new Interpreter().run('PAIDTIME(07:30, 16:45)').output, '525');
+});
+
+test('B15: the wrong-zone fine is the RTA amount for a reserved or EV space (AED 1,000)', () => {
+  assert.equal(WRONG_ZONE_FINE, 1000);
+  assert.equal(decide({ zone: 'EV', vehicle: 'Car', minutes: 60, permit: false, parked: false }).fines, 1000);
+  assert.equal(decide({ zone: 'VIP', vehicle: 'SUV', minutes: 70, permit: false, parked: false }).totalDue, 1025);
+  assert.match(BUILTINS.FINE.help, /1000 for the wrong zone/);
+});
+
+test('B16: plates follow UAE codes: 1 or 2 letters (Dubai) or a 1 or 2 digit code', () => {
+  const plateError = (plate) => validateTicket(car('PK2001', plate)).find((e) => e.field === 'plate');
+  for (const ok of ['D 48213', 'AA 123', 'd48213', '1 23456', '50 1']) assert.equal(plateError(ok), undefined, ok);
+  for (const bad of ['ABC 123', '123456', 'D 123456', 'D', '1-2345']) assert.ok(plateError(bad), bad);
+  assert.equal(normalisePlate(' aa123 '), 'AA 123');
+  assert.equal(normalisePlate('1  23456'), '1 23456');
 });

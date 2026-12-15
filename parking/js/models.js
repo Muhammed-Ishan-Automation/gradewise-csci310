@@ -6,7 +6,7 @@
 // demo time used for vehicles that are still parked.
 
 import { ZONES, STORAGE_KEY, CLOCK_KEY, DEFAULT_CLOCK } from './config.js?v=3';
-import { minutesBetween } from './pricing.js?v=3';
+import { minutesBetween, paidMinutesBetween } from './pricing.js?v=3';
 import { validateTicket, parseTime, formatTime, normalisePlate } from './validation.js?v=3';
 import { decide } from './rules.js?v=3';
 import {
@@ -46,8 +46,14 @@ export class Ticket {
 
   // Everything about this stay at a given time, as a plain object:
   // the data, the length, and the rule engine's decision with the money owed.
+  // Minutes of the stay inside paid hours (08:00 to 22:00).
+  paidMinutesAt(clock) {
+    const end = this.parked ? parseTime(clock) : parseTime(this.exit);
+    return paidMinutesBetween(parseTime(this.entry), end);
+  }
+
   at(clock) {
-    const stay = { ...this.toJSON(), parked: this.parked, minutes: this.minutesAt(clock) };
+    const stay = { ...this.toJSON(), parked: this.parked, minutes: this.minutesAt(clock), paidMinutes: this.paidMinutesAt(clock) };
     const decision = decide(stay);
     return {
       ...stay,

@@ -4,8 +4,8 @@
 // To add a command we add one entry; the evaluator does not change.
 
 import { InterpreterError } from './errors.js?v=3';
-import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES } from '../config.js?v=3';
-import { sum, round2, billableHours, parkingFee, minutesBetween, minutesOver, occupancy, summarise } from '../pricing.js?v=3';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES, OVERSTAY_FINE, WRONG_ZONE_FINE, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from '../config.js?v=3';
+import { sum, round2, billableHours, parkingFee, minutesBetween, paidMinutesBetween, minutesOver, occupancy, summarise, permitSaving } from '../pricing.js?v=3';
 import { decide } from '../rules.js?v=3';
 import { formatTime } from '../validation.js?v=3';
 
@@ -62,6 +62,16 @@ export const BUILTINS = Object.freeze({
       return minutesBetween(entry, exit);
     },
   },
+  PAIDTIME: {
+    args: { min: 2, max: 2, types: ['time', 'time'] },
+    usage: 'PAIDTIME(entry, exit)',
+    help: 'Minutes of a stay inside paid hours (08:00 to 22:00), the minutes that are charged.',
+    example: 'PAIDTIME(07:30, 16:45)',
+    run: ([entry, exit]) => {
+      if (exit < entry) throw new InterpreterError('PAIDTIME: the exit time is before the entry time.');
+      return paidMinutesBetween(entry, exit);
+    },
+  },
   HOURS: {
     args: { min: 1, max: 1, types: ['minutes'] },
     usage: 'HOURS(minutes)',
@@ -100,7 +110,7 @@ export const BUILTINS = Object.freeze({
   FINE: {
     args: { min: 2, max: 4, types: ['zone', 'minutes', 'vehicle', 'boolean'] },
     usage: 'FINE(zone, minutes, [vehicle], [permit])',
-    help: 'Total fines in AED from the rule engine: 100 for an overstay, 150 for the wrong zone.',
+    help: `Total fines in AED from the rule engine: ${OVERSTAY_FINE} for an overstay, ${WRONG_ZONE_FINE} for the wrong zone.`,
     example: 'FINE("EV", 200, "Car")',
     run: ([zone, minutes, vehicle, permit]) => decide(stayFor(zone, minutes, vehicle, permit)).fines,
   },
@@ -110,6 +120,18 @@ export const BUILTINS = Object.freeze({
     help: 'True if this vehicle may use the zone (EV is electric only, VIP is permit only).',
     example: 'ALLOWED("VIP", "Car", TRUE)',
     run: ([zone, vehicle, permit]) => !decide(stayFor(zone, 0, vehicle, permit)).facts.includes('wrong_zone'),
+  },
+  PERMIT: {
+    args: { min: 2, max: 3, types: ['number', 'number', 'zone'] },
+    usage: 'PERMIT(hours a day, days a week, [zone])',
+    help: `AED a student saves with the AED ${SEMESTER_PERMIT_PRICE} semester permit (${SEMESTER_WEEKS} weeks) instead of paying by the hour. Below 0 means paying by the hour is cheaper.`,
+    example: 'PERMIT(6, 4, "B")',
+    run: ([hours, days, zone = 'B']) => {
+      if (!['A', 'B'].includes(zoneOf(zone))) throw new InterpreterError('PERMIT: compare zone "A" or "B"; the EV and VIP zones are not paid by the hour by students.');
+      if (hours <= 0 || hours > 14) throw new InterpreterError('PERMIT: hours a day must be more than 0 and at most 14 (paid hours are 08:00 to 22:00).');
+      if (!Number.isInteger(days) || days < 1 || days > 6) throw new InterpreterError('PERMIT: days a week must be a whole number from 1 to 6.');
+      return permitSaving(hours, days, zoneOf(zone));
+    },
   },
   SPACES: {
     args: { min: 1, max: 1, types: ['zone'] },

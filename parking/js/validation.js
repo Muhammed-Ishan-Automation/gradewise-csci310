@@ -5,7 +5,9 @@
 import { ZONES, ZONE_CODES, VEHICLE_TYPES } from './config.js?v=3';
 
 export const TICKET_PATTERN = /^PK\d{4,6}$/;     // e.g. PK1003 (up to PK999999, fix for bug B4)
-const PLATE_PATTERN = /^[A-Z]{1,3} ?\d{1,5}$/;   // e.g. D 48213 (fictional)
+// UAE plates: a code and up to 5 digits. Dubai codes are 1 or 2 letters
+// (D 48213, AA 123); Abu Dhabi and Sharjah codes are 1 or 2 digits (1 23456).
+const PLATE_PATTERN = /^([A-Z]{1,2}|\d{1,2}) \d{1,5}$/;
 
 export const FIELD_LABELS = Object.freeze({
   id: 'Ticket number',
@@ -57,9 +59,11 @@ export function formatTime(totalMinutes) {
 // (Fix for a bug found by our tests: the first version only trimmed spaces,
 // so the same car could be checked in twice by typing the plate differently.)
 export function normalisePlate(plate) {
-  const compact = String(plate ?? '').toUpperCase().replace(/\s+/g, '');
-  const match = /^([A-Z]{1,3})(\d{1,5})$/.exec(compact);
-  return match ? `${match[1]} ${match[2]}` : String(plate ?? '').trim().toUpperCase();
+  const text = String(plate ?? '').trim().toUpperCase();
+  const lettered = /^([A-Z]{1,2})(\d{1,5})$/.exec(text.replace(/\s+/g, ''));
+  if (lettered) return `${lettered[1]} ${lettered[2]}`;
+  const numbered = /^(\d{1,2})\s+(\d{1,5})$/.exec(text); // a number code needs the space
+  return numbered ? `${numbered[1]} ${numbered[2]}` : text;
 }
 
 export function validateTicket(input, { requireId = true } = {}) {
@@ -80,7 +84,7 @@ export function validateTicket(input, { requireId = true } = {}) {
   } else if (!PLATE_PATTERN.test(plate)) {
     errors.push({
       field: 'plate',
-      message: 'Plate number must be 1–3 letters and 1–5 digits, for example D 48213.',
+      message: 'Plate number must be a UAE code (1–2 letters, or 1–2 digits) and up to 5 digits, for example D 48213.',
     });
   }
 

@@ -24,7 +24,7 @@ test('wrong zone: EV zone needs an electric vehicle, VIP needs a permit', () => 
   assert.equal(query(stay({ zone: 'VIP', permit: true }), 'wrong_zone'), false);
   const d = decide(stay({ zone: 'EV', vehicle: 'Car', minutes: 115, parked: true }));
   assert.equal(d.status, 'Fined');
-  assert.equal(d.totalDue, 162);
+  assert.equal(d.totalDue, 1012);
 });
 
 test('a permit holder is not fined for an overstay', () => {

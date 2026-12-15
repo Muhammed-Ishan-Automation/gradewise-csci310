@@ -30,7 +30,7 @@ test('minutes over the limit and fines from facts', () => {
   assert.equal(minutesOver('A', 300), 60);
   assert.equal(minutesOver('B', 300), 0);
   assert.deepEqual(finesFor(new Set(['overstay_fine', 'still_parked'])), [{ fact: 'overstay_fine', amount: 100 }]);
-  assert.equal(totalFines(new Set(['overstay_fine', 'wrong_zone_fine'])), 250);
+  assert.equal(totalFines(new Set(['overstay_fine', 'wrong_zone_fine'])), 1100);
 });
 
 test('occupancy counts only vehicles still parked', () => {
@@ -44,9 +44,9 @@ test('summary of the sample data at 18:00', () => {
   const s = summarise(stays);
   assert.equal(s.count, 12);
   assert.equal(s.parked, 4);
-  assert.equal(s.revenue, 520.5);
-  assert.equal(s.fineRevenue, 350);
-  assert.equal(s.owedNow, 332.5);
+  assert.equal(s.revenue, 1366.75);
+  assert.equal(s.fineRevenue, 1200);
+  assert.equal(s.owedNow, 1182.5);
 });
 
 test('filterAndSort filters by every criterion and does not change its input', () => {

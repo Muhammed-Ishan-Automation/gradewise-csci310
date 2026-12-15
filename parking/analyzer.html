@@ -39,7 +39,7 @@
     <div id="report" class="grid grid-2"></div>
     <section class="card">
       <h2>What-if: price of a stay</h2>
-      <p class="muted">Try any zone, vehicle and length of stay to see the fee, the fines and the rule engine's status.</p>
+      <p class="muted">Try any zone, vehicle and time parked in paid hours (08:00 to 22:00) to see the fee, the fines and the rule engine's status.</p>
       <form id="whatif-form" class="form-grid" novalidate>
         <div class="field">
           <label for="wi-zone">Zone</label>
@@ -50,11 +50,11 @@
           <select id="wi-vehicle"></select>
         </div>
         <div class="field">
-          <label for="wi-minutes">Stay (minutes)</label>
-          <input id="wi-minutes" type="number" min="0" max="1440" step="1" value="90">
+          <label for="wi-minutes">Minutes in paid hours</label>
+          <input id="wi-minutes" type="number" inputmode="numeric" min="0" max="840" step="1" value="90">
         </div>
         <div class="field">
-          <label class="checkbox" for="wi-permit"><input type="checkbox" id="wi-permit"> Permit</label>
+          <label class="checkbox" for="wi-permit"><input type="checkbox" id="wi-permit"> Campus permit</label>
         </div>
         <div class="field" style="justify-content:flex-end">
           <button type="submit">Calculate</button>
