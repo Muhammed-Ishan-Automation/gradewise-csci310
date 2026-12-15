@@ -3,11 +3,11 @@
 // arguments it takes, the type of each argument and the function to run.
 // To add a command we add one entry; the evaluator does not change.
 
-import { InterpreterError } from './errors.js';
-import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES } from '../config.js';
-import { sum, round2, billableHours, parkingFee, minutesBetween, minutesOver, occupancy, summarise } from '../pricing.js';
-import { decide } from '../rules.js';
-import { formatTime } from '../validation.js';
+import { InterpreterError } from './errors.js?v=3';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES } from '../config.js?v=3';
+import { sum, round2, billableHours, parkingFee, minutesBetween, minutesOver, occupancy, summarise } from '../pricing.js?v=3';
+import { decide } from '../rules.js?v=3';
+import { formatTime } from '../validation.js?v=3';
 
 // Argument types:
 //   number   any number

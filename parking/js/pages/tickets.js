@@ -1,9 +1,9 @@
 // tickets.js — Tickets page: search, filter, sort, check out, delete, export and import.
 
-import { getRepository, getClock, allStays, startPage, showMessage, escapeHtml, aed, duration, statusBadge, stateBadge, resetSampleData } from './common.js';
-import { ZONES } from '../config.js';
-import { filterAndSort } from '../pricing.js';
-import { ValidationError } from '../errors.js';
+import { getRepository, getClock, allStays, startPage, showMessage, escapeHtml, aed, duration, statusBadge, stateBadge, resetSampleData } from './common.js?v=3';
+import { ZONES } from '../config.js?v=3';
+import { filterAndSort } from '../pricing.js?v=3';
+import { ValidationError } from '../errors.js?v=3';
 
 const MAX_IMPORT_BYTES = 1_000_000;
 

@@ -3,7 +3,7 @@
 // value. Nothing is changed in place, and there are no counter loops;
 // map, filter and reduce do the iteration.
 
-import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE } from './config.js';
+import { ZONES, VEHICLES, GRACE_MINUTES, DAILY_CAP, OVERSTAY_FINE, WRONG_ZONE_FINE } from './config.js?v=3';
 
 // ---- small building blocks -------------------------------------------------
 

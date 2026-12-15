@@ -6,12 +6,12 @@
 //
 //   text --tokenize--> tokens --parse--> AST --evaluate--> value --format--> output
 
-import { tokenize } from './lexer.js';
-import { parse, KEYWORDS } from './parser.js';
-import { callBuiltin, BUILTINS } from './builtins.js';
-import { InterpreterError } from './errors.js';
-import { ZONE_CODES } from '../config.js';
-import { TICKET_PATTERN } from '../validation.js';
+import { tokenize } from './lexer.js?v=3';
+import { parse, KEYWORDS } from './parser.js?v=3';
+import { callBuiltin, BUILTINS } from './builtins.js?v=3';
+import { InterpreterError } from './errors.js?v=3';
+import { ZONE_CODES } from '../config.js?v=3';
+import { TICKET_PATTERN } from '../validation.js?v=3';
 
 // The console takes one line at a time. A limit keeps very long or very deeply
 // nested input from overflowing the call stack (fix for bug B5).

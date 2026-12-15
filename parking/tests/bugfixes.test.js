@@ -3,14 +3,14 @@
 // failed before its fix.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js';
-import { validateTicket } from '../js/validation.js';
-import { isCapped, parkingFee } from '../js/pricing.js';
-import { decide } from '../js/rules.js';
-import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js';
-import { STORAGE_KEY, CLOCK_KEY } from '../js/config.js';
-import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js';
-import { SAMPLE_TICKETS } from '../js/seed.js';
+import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=3';
+import { validateTicket } from '../js/validation.js?v=3';
+import { isCapped, parkingFee } from '../js/pricing.js?v=3';
+import { decide } from '../js/rules.js?v=3';
+import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=3';
+import { STORAGE_KEY, CLOCK_KEY } from '../js/config.js?v=3';
+import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=3';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=3';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 
