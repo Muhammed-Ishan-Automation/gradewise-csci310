@@ -9,7 +9,7 @@
 // such as 08:30. Its value is the number of minutes since midnight (510), so
 // times can be subtracted and compared like numbers.
 
-import { InterpreterError } from './errors.js?v=3';
+import { InterpreterError } from './errors.js?v=4';
 
 export const TokenType = Object.freeze({
   NUMBER: 'NUMBER',

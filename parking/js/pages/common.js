@@ -1,9 +1,9 @@
 // common.js — helpers shared by every page.
 
-import { TicketRepository, MemoryStorage, Clock } from '../models.js?v=3';
-import { SAMPLE_TICKETS } from '../seed.js?v=3';
-import { SEEDED_KEY, STORAGE_KEY, DEFAULT_CLOCK } from '../config.js?v=3';
-import { StorageError } from '../errors.js?v=3';
+import { TicketRepository, MemoryStorage, Clock } from '../models.js?v=4';
+import { SAMPLE_TICKETS } from '../seed.js?v=4';
+import { SEEDED_KEY, STORAGE_KEY, DEFAULT_CLOCK } from '../config.js?v=4';
+import { StorageError } from '../errors.js?v=4';
 
 let repository = null;
 let clock = null;

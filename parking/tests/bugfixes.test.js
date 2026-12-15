@@ -4,15 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=3';
-import { validateTicket, normalisePlate } from '../js/validation.js?v=3';
-import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=3';
-import { decide } from '../js/rules.js?v=3';
-import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=3';
-import { BUILTINS } from '../js/interpreter/builtins.js?v=3';
-import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=3';
-import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=3';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=3';
+import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=4';
+import { validateTicket, normalisePlate } from '../js/validation.js?v=4';
+import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=4';
+import { decide } from '../js/rules.js?v=4';
+import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=4';
+import { BUILTINS } from '../js/interpreter/builtins.js?v=4';
+import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=4';
+import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=4';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=4';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 

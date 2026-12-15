@@ -1,10 +1,10 @@
 // Tests for the object-oriented models and the validation rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ticket, TicketRepository, MemoryStorage, Clock } from '../js/models.js?v=3';
-import { validateTicket, parseTime, formatTime } from '../js/validation.js?v=3';
-import { ValidationError, AlreadyParkedError, ZoneFullError, DuplicateTicketError, TicketNotFoundError, StorageError } from '../js/errors.js?v=3';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=3';
+import { Ticket, TicketRepository, MemoryStorage, Clock } from '../js/models.js?v=4';
+import { validateTicket, parseTime, formatTime } from '../js/validation.js?v=4';
+import { ValidationError, AlreadyParkedError, ZoneFullError, DuplicateTicketError, TicketNotFoundError, StorageError } from '../js/errors.js?v=4';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=4';
 
 const good = { id: 'PK2001', plate: 'd 48213', vehicle: 'Car', zone: 'A', entry: '8:05', exit: '', permit: false };
 

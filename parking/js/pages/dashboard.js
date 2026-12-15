@@ -1,9 +1,9 @@
 // dashboard.js — Dashboard page: totals, spaces per zone, tickets needing attention, demo clock.
 
-import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage } from './common.js?v=3';
-import { ZONES, VEHICLES } from '../config.js?v=3';
-import { summarise, occupancy, statusCounts } from '../pricing.js?v=3';
-import { ValidationError } from '../errors.js?v=3';
+import { allStays, getClock, getRepository, startPage, escapeHtml, aed, duration, statusBadge, showMessage } from './common.js?v=4';
+import { ZONES, VEHICLES } from '../config.js?v=4';
+import { summarise, occupancy, statusCounts } from '../pricing.js?v=4';
+import { ValidationError } from '../errors.js?v=4';
 
 function statCard(label, value, sub = '') {
   return `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
