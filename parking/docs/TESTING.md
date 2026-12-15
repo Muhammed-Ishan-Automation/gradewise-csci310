@@ -167,6 +167,16 @@ checking in a parked car at 19:30 with the clock at 18:00 shows the error under 
 a 655-character expression gives the "too long" message; the Analyzer shows "capped" for PK1012 (12 h × 5 ×
 1.25 = 75) but not for a 6-hour car stay in VIP (exactly 60).
 
+### Found later on a phone (15 December 2026)
+
+| # | Bug | Example before the fix | Fix |
+|---|---|---|---|
+| B12 | On an iPhone the time fields open a number pad with no ":" key, so no valid time could be typed on the Dashboard clock or the Check In form. | Typing `1830` gave "The clock must be a 24-hour time such as 18:00." | `parseTime` also reads 3 or 4 digits with no separator (`930` = 09:30, `1830` = 18:30) and a dot as the separator (`18.30`). Hours over 23 and minutes over 59 are still refused (`1280`, `2400`). Times are still stored and shown as HH:MM. Tested in `tests/models.test.js` (time parsing, the demo clock and the Ticket class). |
+
+Checked on the live site (15 December 2026, 500 px wide): `1280` on the Dashboard clock shows the error,
+`1830` sets the clock to 18:30, and entry `0915` with exit `1340` for an SUV in zone A shows the live price
+"Stay 4 h 25 min: fee AED 31.25 + fines AED 100 = AED 131.25".
+
 Not changed, on purpose:
 
 - **Stays across midnight** are still refused ("stays must start and end on the same day"). This is a stated
