@@ -122,3 +122,26 @@ full list, with examples and fixes, is in `TESTING.md`, section 4.
 
 **Lesson:** the generated code worked for the examples in the prompt. The problems were in what the prompt did not
 say: how people type plates and command names. Writing tests for those cases ourselves was necessary.
+
+## 3d. Review prompts on finished modules (15 December 2026)
+
+Before the demo we gave Claude Code three review prompts, each with one finished file attached. Screenshots of
+each prompt and the start of its answer are in `screenshots/` and in the report (Figures 3 to 5).
+
+**Prompt A (parser.js):** *"Here is the parser of our ParkScript mini-language. Explain in plain words how
+recursive descent gives \* higher precedence than +, and trace how FEE("A", stay, "SUV") + FINE("A", stay) becomes
+a syntax tree. Point out any input that would still cause a confusing error message."*
+Screenshot: `screenshots/ai-prompt-a-parser.png`.
+
+**Prompt B (pricing.js):** *"Here is our pricing module. Check that every function is pure and never changes its
+input. Explain how paidMinutesBetween keeps only the time between 08:00 and 22:00, how filterAndSort combines
+allOf, matchesQuery, inZone and byKey, and suggest one more test case for parkingFee."*
+Screenshot: `screenshots/ai-prompt-b-pricing.png`.
+
+**Prompt C (rules.js):** *"Here is our rule engine. Explain how forward chaining reaches tow_risk for a car in zone
+A that entered at 09:00 and is still parked at 18:00, and how a car parked only at night ends up Free. Why do we
+allow negation only on base facts? Compare it with the same rules written in Prolog."*
+Screenshot: `screenshots/ai-prompt-c-rules.png`.
+
+The answers explained the code back to us. Prompt B confirmed that every pricing function is pure. Prompts A and C
+changed no code on `main`.
