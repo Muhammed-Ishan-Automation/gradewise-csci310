@@ -1,10 +1,10 @@
 // analyzer.js — Analyzer page: rule-engine decision, the facts behind it, and a what-if price check.
 
-import { getRepository, getClock, stayOf, longDate, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=7';
-import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=7';
-import { chargedHours, chargedMinutes, minutesOver, isCapped, peakHours } from '../pricing.js?v=7';
-import { parseTime, formatTime } from '../validation.js?v=7';
-import { decide } from '../rules.js?v=7';
+import { getRepository, getClock, stayOf, longDate, startPage, showMessage, hideMessage, escapeHtml, aed, duration, statusBadge, stateBadge } from './common.js?v=8';
+import { ZONES, VEHICLES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PAID_UNTIL } from '../config.js?v=8';
+import { chargedHours, chargedMinutes, minutesOver, isCapped, peakHours } from '../pricing.js?v=8';
+import { parseTime, formatTime } from '../validation.js?v=8';
+import { decide } from '../rules.js?v=8';
 
 function priceLines(stay, decision) {
   const zone = ZONES[stay.zone];

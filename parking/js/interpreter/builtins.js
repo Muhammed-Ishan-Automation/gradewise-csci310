@@ -3,11 +3,11 @@
 // arguments it takes, the type of each argument and the function to run.
 // To add a command we add one entry; the evaluator does not change.
 
-import { InterpreterError } from './errors.js?v=7';
-import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PUBLIC_HOLIDAYS, OVERSTAY_FINE, WRONG_ZONE_FINE, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from '../config.js?v=7';
-import { sum, round2, billableHours, parkingFee, minutesBetween, paidMinutesBetween, minutesOver, occupancy, summarise, permitSaving, isPeak, dayInfo } from '../pricing.js?v=7';
-import { decide } from '../rules.js?v=7';
-import { formatTime, parseDate } from '../validation.js?v=7';
+import { InterpreterError } from './errors.js?v=8';
+import { ZONES, ZONE_CODES, VEHICLE_TYPES, GRACE_MINUTES, PAID_FROM, PUBLIC_HOLIDAYS, OVERSTAY_FINE, WRONG_ZONE_FINE, SEMESTER_PERMIT_PRICE, SEMESTER_WEEKS } from '../config.js?v=8';
+import { sum, round2, billableHours, parkingFee, minutesBetween, paidMinutesBetween, minutesOver, occupancy, summarise, permitSaving, isPeak, dayInfo } from '../pricing.js?v=8';
+import { decide } from '../rules.js?v=8';
+import { formatTime, parseDate } from '../validation.js?v=8';
 
 // Argument types:
 //   number   any number

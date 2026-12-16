@@ -8,8 +8,8 @@
 //     wrong_zone(T) :- vip_zone(T), \+ permit_holder(T).
 //     tow_risk(T)   :- long_overstay(T), still_parked(T), \+ permit_holder(T).
 
-import { ZONES, GRACE_MINUTES, TOW_AFTER_MINUTES } from './config.js?v=7';
-import { parkingFee, finesFor, totalFines, round2, chargedMinutes, peakHours } from './pricing.js?v=7';
+import { ZONES, GRACE_MINUTES, TOW_AFTER_MINUTES } from './config.js?v=8';
+import { parkingFee, finesFor, totalFines, round2, chargedMinutes, peakHours } from './pricing.js?v=8';
 
 // Base facts are read directly from a stay:
 // { zone, vehicle, permit, minutes, parked }, and for a saved ticket also

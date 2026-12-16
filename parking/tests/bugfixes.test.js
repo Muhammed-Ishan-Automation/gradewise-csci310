@@ -4,15 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=7';
-import { validateTicket, normalisePlate } from '../js/validation.js?v=7';
-import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=7';
-import { decide } from '../js/rules.js?v=7';
-import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=7';
-import { BUILTINS } from '../js/interpreter/builtins.js?v=7';
-import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=7';
-import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=7';
-import { SAMPLE_TICKETS } from '../js/seed.js?v=7';
+import { Ticket, TicketRepository, MemoryStorage, Clock, latestParked } from '../js/models.js?v=8';
+import { validateTicket, normalisePlate } from '../js/validation.js?v=8';
+import { isCapped, parkingFee, paidMinutesBetween } from '../js/pricing.js?v=8';
+import { decide } from '../js/rules.js?v=8';
+import { Interpreter, MAX_INPUT_LENGTH } from '../js/interpreter/interpreter.js?v=8';
+import { BUILTINS } from '../js/interpreter/builtins.js?v=8';
+import { STORAGE_KEY, CLOCK_KEY, WRONG_ZONE_FINE } from '../js/config.js?v=8';
+import { ValidationError, StorageError, TicketNotFoundError } from '../js/errors.js?v=8';
+import { SAMPLE_TICKETS } from '../js/seed.js?v=8';
 
 const car = (id, plate, extra = {}) => ({ id, plate, vehicle: 'Car', zone: 'A', entry: '09:00', exit: '', permit: false, ...extra });
 
@@ -229,4 +229,17 @@ test('B17: curly quotes typed on a phone work in ParkScript', () => {
   const it = new Interpreter();
   assert.equal(it.run('FEE(\u201CA\u201D, 95, \u201CSUV\u201D)').output, '12.5');
   assert.equal(it.run('fee(\u201Eev\u201D, 60)').output, '6');
+});
+
+test('B18: a parse error names the real mistake, not a missing bracket', () => {
+  const error = (text) => new Interpreter().run(text).error;
+  assert.match(error('FEE("A" 90)'), /Expected "," or "\)" after argument 1 of FEE\(\.\.\.\), but found "90"/);
+  assert.match(error('FEE("A", stay = 90)'), /Use == to compare inside FEE/);
+  assert.match(error('stay = 90'), /Use == to compare\. To store a value, write LET/);
+  assert.equal(error('FEE "A"'), 'Unexpected "A" after FEE. If FEE is a command, put its arguments in brackets: FEE(...).');
+  assert.match(error('+5'), /"\+" needs a value on both sides/);
+  assert.match(error('FEE("A", )'), /Remove the extra ","/);
+  assert.match(error('LET x == 5'), /Use a single "=" to store a value/);
+  // a bracket that really is missing still says so
+  assert.match(error('FEE("A", 90'), /Missing "\)" to close FEE\(/);
 });

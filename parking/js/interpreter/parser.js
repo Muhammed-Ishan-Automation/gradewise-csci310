@@ -19,19 +19,26 @@
 // Example: 'FEE("A", DURATION(08:30, 11:00)) > 10' becomes
 //   Binary >
 //     Call FEE
-//       Text "A"
+//       String "A"
 //       Call DURATION
 //         Time 08:30
 //         Time 11:00
 //     Number 10
 
-import { TokenType } from './lexer.js?v=7';
-import { InterpreterError } from './errors.js?v=7';
+import { TokenType } from './lexer.js?v=8';
+import { InterpreterError } from './errors.js?v=8';
 
 export const KEYWORDS = new Set(['LET', 'TRUE', 'FALSE', 'AND', 'OR', 'NOT']);
 
 const isKeyword = (token, word) =>
   token.type === TokenType.IDENT && token.value.toUpperCase() === word;
+
+// How a token is named in an error message. Text tokens already carry their
+// quotes ("A"), and the end of the input has no quotes, so only the rest get them.
+const describe = (token) => {
+  if (token.type === TokenType.STRING || token.type === TokenType.EOF) return token.text;
+  return `"${token.text}"`;
+};
 
 export class Parser {
   #tokens;
@@ -65,8 +72,14 @@ export class Parser {
     }
     const node = this.#statement();
     const extra = this.#peek();
+    if (extra.type === TokenType.ASSIGN) {
+      throw new InterpreterError('Use == to compare. To store a value, write LET name = value.', extra.pos);
+    }
+    if (node.type === 'Variable' && [TokenType.STRING, TokenType.NUMBER, TokenType.TIME].includes(extra.type)) {
+      throw new InterpreterError(`Unexpected ${describe(extra)} after ${node.name}. If ${node.name} is a command, put its arguments in brackets: ${node.name.toUpperCase()}(...).`, extra.pos);
+    }
     if (extra.type !== TokenType.EOF) {
-      throw new InterpreterError(`Unexpected "${extra.text}" after the end of the expression.`, extra.pos);
+      throw new InterpreterError(`Unexpected ${describe(extra)} after the end of the expression.`, extra.pos);
     }
     return node;
   }
@@ -77,6 +90,9 @@ export class Parser {
       const name = this.#expect(TokenType.IDENT, 'LET must be followed by a variable name, for example LET x = 5.');
       if (KEYWORDS.has(name.value.toUpperCase())) {
         throw new InterpreterError(`"${name.value}" is a reserved word and cannot be used as a variable name.`, name.pos);
+      }
+      if (this.#peek().type === TokenType.COMPARE && this.#peek().value === '==') {
+        throw new InterpreterError(`Use a single "=" to store a value: LET ${name.value} = ...`, this.#peek().pos);
       }
       this.#expect(TokenType.ASSIGN, `Expected "=" after LET ${name.value}.`);
       const value = this.#expression();
@@ -192,21 +208,41 @@ export class Parser {
     if (token.type === TokenType.EOF) {
       throw new InterpreterError('The expression ended too early. Something is missing at the end.', token.pos);
     }
-    throw new InterpreterError(`Unexpected "${token.text}".`, token.pos);
+    if (token.type === TokenType.OP && token.value === '+') {
+      throw new InterpreterError('"+" needs a value on both sides. For a positive number, leave out the "+".', token.pos);
+    }
+    throw new InterpreterError(`Unexpected ${describe(token)}.`, token.pos);
   }
 
   #call(nameToken) {
+    const name = nameToken.value.toUpperCase();
     this.#next(); // skip "("
     const args = [];
     if (this.#peek().type !== TokenType.RPAREN) {
       args.push(this.#expression());
+      this.#checkAfterArgument(name, args.length);
       while (this.#peek().type === TokenType.COMMA) {
-        this.#next();
+        const comma = this.#next();
+        if (this.#peek().type === TokenType.RPAREN) {
+          throw new InterpreterError(`Remove the extra "," before ")" in ${name}(...).`, comma.pos);
+        }
         args.push(this.#expression());
+        this.#checkAfterArgument(name, args.length);
       }
     }
-    this.#expect(TokenType.RPAREN, `Missing ")" to close ${nameToken.value.toUpperCase()}(.`);
-    return { type: 'Call', name: nameToken.value.toUpperCase(), args, pos: nameToken.pos };
+    this.#expect(TokenType.RPAREN, `Missing ")" to close ${name}(.`);
+    return { type: 'Call', name, args, pos: nameToken.pos };
+  }
+
+  // After an argument only "," or ")" may follow. Name the real problem
+  // instead of reporting a missing ")" (for example FEE("A" 90)).
+  #checkAfterArgument(name, count) {
+    const token = this.#peek();
+    if (token.type === TokenType.COMMA || token.type === TokenType.RPAREN || token.type === TokenType.EOF) return;
+    if (token.type === TokenType.ASSIGN) {
+      throw new InterpreterError(`Use == to compare inside ${name}(...). A single "=" only stores a value, with LET.`, token.pos);
+    }
+    throw new InterpreterError(`Expected "," or ")" after argument ${count} of ${name}(...), but found ${describe(token)}.`, token.pos);
   }
 }
 
