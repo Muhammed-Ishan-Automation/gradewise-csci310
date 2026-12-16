@@ -143,5 +143,6 @@ A that entered at 09:00 and is still parked at 18:00, and how a car parked only 
 allow negation only on base facts? Compare it with the same rules written in Prolog."*
 Screenshot: `screenshots/ai-prompt-c-rules.png`.
 
-The answers explained the code back to us. Prompt B confirmed that every pricing function is pure. Prompts A and C
-changed no code on `main`.
+The answers explained the code back to us. Prompt B confirmed that every pricing function is pure. Prompt C
+changed no code. Prompt A's session also made parse errors name the real mistake (bug B18, with a 60th test),
+which we reviewed and merged into `main` on 16 December.
